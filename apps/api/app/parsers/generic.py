@@ -187,13 +187,41 @@ class XLSXParser(DataFrameParser):
 
 
 class PDFParser(DataFrameParser):
+    _DATE_RE = re.compile(r'^\d{1,2}[A-Za-z]{3}\d{4}$')
+    _AMOUNT_RE = re.compile(r'^(?:INR)?[\d,]+\.\d{2}$')
+    _OCR_HEADERS = {'date', 'transaction details', 'deposits', 'withdrawals', 'balance'}
+
     def parse(self, path: str, source_type: str):
+        text_rows = self._extract_text_rows(path)
+        if text_rows:
+            return self.rows_from_df(pd.DataFrame(text_rows), source_type)
+
+        ocr_rows = self._extract_ocr_rows(path)
+        if not ocr_rows:
+            raise ValueError(
+                'No transactions could be extracted from this PDF. It may be password-protected '
+                'or use an unsupported image layout. Try the bank CSV/XLSX export.'
+            )
+        return [
+            ParsedTransaction(
+                transaction_date=parse_date(row['date']),
+                description_raw=row['description'],
+                amount=parse_amount(row['amount']),
+                direction=row['direction'],
+                merchant_raw=row['description'],
+                reference_id=row['reference'],
+                payment_mode=_mode(source_type),
+                parser_confidence=row['ocr_confidence'],
+            )
+            for row in ocr_rows
+        ]
+
+    def _extract_text_rows(self, path: str) -> list[dict]:
         rows = []
         line_re = re.compile(r'^(?P<date>\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{1,2}-\d{1,2})\s+(?P<body>.+?)\s+(?P<amount>[\(]?[₹RsINR\s,.\d-]+[\)]?\s*(?:Cr|CR|Dr|DR)?)\s*(?P<ref>[A-Z0-9-]{4,})?$')
         with pdfplumber.open(path) as pdf:
             for page in pdf.pages:
-                text = page.extract_text() or ''
-                for line in text.splitlines():
+                for line in (page.extract_text() or '').splitlines():
                     match = line_re.match(line.strip())
                     if not match:
                         continue
@@ -203,8 +231,95 @@ class PDFParser(DataFrameParser):
                         'amount': match.group('amount').strip(),
                         'reference': match.group('ref'),
                     })
-        return self.rows_from_df(pd.DataFrame(rows), source_type)
+        return rows
 
+    def _extract_ocr_rows(self, path: str) -> list[dict]:
+        try:
+            from rapidocr import RapidOCR
+        except ImportError as exc:
+            raise ValueError(
+                'This PDF uses image-rendered text. Install the RapidOCR dependencies to parse it.'
+            ) from exc
+
+        ocr = RapidOCR()
+        rows = []
+        current_date = None
+        with pdfplumber.open(path) as pdf:
+            for page in pdf.pages:
+                image = page.to_image(resolution=180, antialias=True).original
+                result = ocr(image)
+                items = []
+                if result.boxes is not None:
+                    for box, text, score in zip(result.boxes, result.txts, result.scores):
+                        items.append({
+                            'x': float(box[:, 0].mean()),
+                            'y': float(box[:, 1].mean()),
+                            'text': str(text).strip(),
+                            'score': float(score),
+                        })
+                page_rows, current_date = self._rows_from_ocr_items(items, current_date)
+                rows.extend(page_rows)
+        return rows
+
+    def _rows_from_ocr_items(self, items: list[dict], current_date: str | None = None):
+        headers = {
+            item['text'].lower(): item
+            for item in items
+            if item['text'].lower() in self._OCR_HEADERS
+        }
+        required = {'transaction details', 'deposits', 'withdrawals', 'balance'}
+        if not required.issubset(headers):
+            return [], current_date
+
+        description_x = headers['transaction details']['x']
+        deposits_x = headers['deposits']['x']
+        withdrawals_x = headers['withdrawals']['x']
+        header_y = headers['transaction details']['y']
+        description_limit = (description_x + deposits_x) / 2
+        pending_description = []
+        pending_scores = []
+        rows = []
+
+        for item in sorted(items, key=lambda value: (value['y'], value['x'])):
+            text = item['text']
+            compact = text.replace(' ', '')
+            x = item['x']
+            if item['y'] <= header_y + 25:
+                continue
+            if self._DATE_RE.match(compact):
+                current_date = compact
+                continue
+            if 'balance carried forward' in text.lower():
+                break
+            if description_x - 80 < x < description_limit:
+                if text.upper() not in {'INR', '(DR=DEBIT)'}:
+                    pending_description.append(text)
+                    pending_scores.append(item['score'])
+                continue
+            if not self._AMOUNT_RE.match(compact):
+                continue
+
+            deposit_distance = abs(x - deposits_x)
+            withdrawal_distance = abs(x - withdrawals_x)
+            if min(deposit_distance, withdrawal_distance) >= 90:
+                continue
+            description = ' '.join(pending_description)
+            pending_description = []
+            ocr_confidence = min([item['score'], *pending_scores]) if pending_scores else item['score']
+            pending_scores = []
+            description = re.sub(r'^BALANCE BROUGHT FORWARD\s*', '', description, flags=re.IGNORECASE).strip()
+            if not current_date or not description:
+                continue
+            reference_match = re.search(r'\b(?:UPI|IMPS|NEFT|RTGS)?\d{10,}\b', description, re.IGNORECASE)
+            rows.append({
+                'date': current_date,
+                'description': description,
+                'amount': compact,
+                'direction': 'credit' if deposit_distance < withdrawal_distance else 'debit',
+                'reference': reference_match.group(0) if reference_match else None,
+                'ocr_confidence': ocr_confidence,
+            })
+        return rows, current_date
 
 def parser_for(filename: str) -> BaseParser:
     low = filename.lower()

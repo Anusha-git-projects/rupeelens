@@ -9,7 +9,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   const res = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'include' });
-  if (!res.ok) throw new Error((await res.text()) || res.statusText);
+  if (!res.ok) {
+    const raw = await res.text();
+    let message = raw || res.statusText;
+    try {
+      const payload = JSON.parse(raw);
+      const detail = payload.detail;
+      message = typeof detail === 'string'
+        ? detail
+        : detail?.message || detail?.errors?.join(', ') || message;
+    } catch {
+      // Keep the server response text when it is not JSON.
+    }
+    throw new Error(message);
+  }
   return res.json();
 }
 export const api = {

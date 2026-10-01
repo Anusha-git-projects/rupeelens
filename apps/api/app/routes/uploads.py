@@ -20,9 +20,11 @@ def upload(source_type: str = Form(...), account_id: int | None = Form(None), fi
         try:
             parsed = parser_for(file.filename).parse(path, source_type)
             rows = preview_rows(db, user.id, parsed, source_type, file.filename, account)
-            batch = ImportBatch(user_id=user.id, account_id=account_id, source_type=source_type, source_file_name=file.filename, parsed_rows=rows, errors=[])
+            if not rows:
+                raise ValueError('The parser found no transaction rows in this file.')
+            batch = ImportBatch(user_id=user.id, account_id=account_id, source_type=source_type, source_file_name=file.filename, parsed_rows=rows, errors=[], status='preview')
         except Exception as exc:
-            batch = ImportBatch(user_id=user.id, account_id=account_id, source_type=source_type, source_file_name=file.filename, parsed_rows=[], errors=[str(exc)])
+            batch = ImportBatch(user_id=user.id, account_id=account_id, source_type=source_type, source_file_name=file.filename, parsed_rows=[], errors=[str(exc)], status='failed')
         db.add(batch); db.commit(); db.refresh(batch); batches.append(batch)
     return batches
 @router.get('')
@@ -36,6 +38,9 @@ def get_upload(batch_id: int, db: Session = Depends(get_db), user: User = Depend
 def confirm(batch_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     batch = db.query(ImportBatch).filter(ImportBatch.id == batch_id, ImportBatch.user_id == user.id).first();
     if not batch: raise HTTPException(404, 'Not found')
+    if batch.status == 'imported': raise HTTPException(409, 'This batch has already been imported')
+    if batch.errors: raise HTTPException(422, detail={'message': 'This batch has parser errors and cannot be confirmed', 'errors': batch.errors})
+    if not batch.parsed_rows: raise HTTPException(422, 'This batch contains no parsed transactions')
     inserted = confirm_rows(db, user.id, batch.id, batch.parsed_rows); batch.status='imported'; db.commit(); return {'inserted': inserted, 'batch_id': batch.id}
 @router.delete('/{batch_id}')
 def delete(batch_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):

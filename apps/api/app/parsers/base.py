@@ -11,6 +11,7 @@ class ParsedTransaction:
     posting_date: date | None = None
     reference_id: str | None = None
     payment_mode: str = 'manual'
+    parser_confidence: float | None = None
 
 class BaseParser:
     def parse(self, path: str, source_type: str) -> list[ParsedTransaction]:

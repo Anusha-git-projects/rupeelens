@@ -19,6 +19,7 @@ def score_transaction_confidence(
     reference_id: str | None,
     is_duplicate: bool,
     is_excluded: bool,
+    parser_confidence: float | None = None,
 ) -> ConfidenceResult:
     score = 0.18
     reasons: list[str] = []
@@ -73,6 +74,15 @@ def score_transaction_confidence(
     if is_excluded:
         score += 0.04
         reasons.append('Exclusion rule matched')
+    if parser_confidence is not None:
+        if parser_confidence >= 0.95:
+            score += 0.03
+            reasons.append('High OCR recognition confidence')
+        elif parser_confidence < 0.8:
+            score -= 0.18
+            reasons.append('Low OCR recognition confidence')
+        else:
+            reasons.append('OCR recognition verified')
     if direction not in {'debit', 'credit'}:
         score -= 0.1
         reasons.append('Direction unclear')
