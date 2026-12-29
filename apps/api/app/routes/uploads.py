@@ -1,24 +1,31 @@
 import os, shutil
+from tempfile import TemporaryDirectory
+from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Account, ImportBatch, User
-from ..parsers import parser_for
 from ..services.imports import preview_rows, confirm_rows
 router = APIRouter(prefix='/uploads', tags=['uploads'])
 @router.post('')
 def upload(source_type: str = Form(...), account_id: int | None = Form(None), files: list[UploadFile] = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if user.account_type == 'demo': raise HTTPException(403, 'Demo uploads are disabled')
+    from ..parsers import parser_for
     settings = get_settings(); batches = []
     account = db.query(Account).filter(Account.id == account_id, Account.user_id == user.id).first() if account_id else None
+    if account_id is not None and account is None:
+        raise HTTPException(404, 'Account not found')
     user_dir = os.path.join(settings.upload_dir, str(user.id)); os.makedirs(user_dir, exist_ok=True)
     for file in files:
-        path = os.path.join(user_dir, file.filename)
-        with open(path, 'wb') as out: shutil.copyfileobj(file.file, out)
         try:
-            parsed = parser_for(file.filename).parse(path, source_type)
+            parser = parser_for(file.filename)
+            with TemporaryDirectory(dir=user_dir) as folder:
+                path = os.path.join(folder, 'statement' + Path(file.filename).suffix.lower())
+                with open(path, 'wb') as out:
+                    shutil.copyfileobj(file.file, out)
+                parsed = parser.parse(path, source_type)
             rows = preview_rows(db, user.id, parsed, source_type, file.filename, account)
             if not rows:
                 raise ValueError('The parser found no transaction rows in this file.')

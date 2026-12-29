@@ -37,3 +37,14 @@ def test_imported_batch_cannot_be_confirmed_twice(client, main_headers):
 
     assert client.post(f'/api/uploads/{preview["id"]}/confirm', headers=main_headers).status_code == 200
     assert client.post(f'/api/uploads/{preview["id"]}/confirm', headers=main_headers).status_code == 409
+
+def test_upload_uses_temporary_storage(client, main_headers, tmp_path, monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), 'upload_dir', str(tmp_path))
+    files = [('files', ('sample.csv', b'Date,Description,Amount\n2026-06-01,Zomato,250\n', 'text/csv'))]
+    data = {'source_type': 'UPI CSV/XLSX'}
+    response = client.post('/api/uploads', headers=main_headers, data=data, files=files)
+    assert response.json()[0]['status'] == 'preview'
+    assert not any(path.is_file() for path in tmp_path.rglob('*'))
+    data['account_id'] = '999999'
+    assert client.post('/api/uploads', headers=main_headers, data=data, files=files).status_code == 404

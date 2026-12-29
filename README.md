@@ -5,21 +5,27 @@ RupeeLens is a personal finance intelligence dashboard for Indian users. It norm
 ## Local Setup
 
 ```powershell
-cp .env.example .env
+Copy-Item .env.example .env
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r apps/api/requirements.txt
-npm install
-python apps/api/scripts/seed_demo.py
+npm ci
 uvicorn app.main:app --app-dir apps/api --reload --port 8000
-npm run dev -w apps/web
+```
+
+In a second terminal at the repository root, start the web app.
+
+```powershell
+npm run dev
 ```
 
 Set `VITE_API_URL=http://localhost:8000/api` for local frontend development if you run the API separately. For cross-origin local dev keep `JWT_COOKIE_SECURE=false` and include the Vite origin in `CORS_ORIGINS`.
 
 ## Demo Login
 
-Default demo credentials are `demo` / `demo123`. Demo data is isolated from the main user.
+Choose **Explore demo dashboard** with the default demo credentials (`demo` / `demo123`). Fresh installations include May and June 2026. Open Reports to compare purchases, then change the month and open Budgets to edit a limit. Existing databases keep their data.
+
+Demo visitors share a sample account. Changes are visible to other visitors. Uploads are disabled there. Personal accounts open on the current month. Uploaded statements are processed in temporary storage and parsed previews are saved in the database.
 
 ## Main User
 
@@ -28,40 +34,19 @@ Set `MAIN_USERNAME` and either `MAIN_PASSWORD` or `MAIN_PASSWORD_HASH` in `.env`
 ## Verification
 
 ```powershell
-cd apps/api; python -m pytest
-npm run typecheck -w apps/web
-npm run build -w apps/web
+npm run check
 ```
 
-## Production Deployment on Vercel
+The check builds the TypeScript frontend and runs pytest. For a browser walkthrough, run these commands in the activated virtual environment after building. The script serves the build on loopback port 8765 with a disposable SQLite database.
 
-RupeeLens is prepared for a root-level Vercel monorepo deployment:
-
-- `vercel.json` builds `apps/web` and serves `apps/web/dist`.
-- `/api/*` rewrites to the FastAPI function at `apps/api/api/index.py`.
-- `/(.*)` rewrites to `index.html` for React Router SPA routes.
-- Browser auth uses an HttpOnly JWT cookie; the token response remains for API compatibility.
-
-Required production env vars:
-
-```text
-APP_ENV=production
-MAIN_USERNAME=<your username>
-MAIN_PASSWORD=<first boot password> OR MAIN_PASSWORD_HASH=<bcrypt hash>
-JWT_SECRET=<32+ random characters>
-JWT_COOKIE_SECURE=true
-DATABASE_URL=<Postgres URL>
-CORS_ORIGINS=https://<your-vercel-domain>,https://<custom-domain-if-any>
-VITE_API_URL=/api
-FILE_STORAGE_MODE=local
-ENABLE_AI_INSIGHTS=false
-ENABLE_OLLAMA_INSIGHTS=false
+```powershell
+python -m pip install playwright
+python -m playwright install chromium
+python apps/api/smoke.py
 ```
 
-Production refuses insecure defaults: short/dev JWT secrets, SQLite `DATABASE_URL`, placeholder main password, missing main credentials, or insecure cookies.
+## Vercel portfolio demo
 
-See `docs/deployment.md` for the full Vercel checklist.
+The root Vercel build enables demo-only sign-in. Set a random secret of at least 32 characters in `JWT_SECRET` for each deployed environment. The root requirements file is for this lightweight demo. Use `apps/api/requirements.txt` for local development.
 
-## Known Limitations
-
-BBPS/SETU, Account Aggregator, email statement auto-import, and live payments are future-ready stubs only. Ollama is local/private only and should not be expected to run inside Vercel Functions. PDF parsing uses a robust text fallback but issuer-specific table extraction should be expanded with real statement samples.
+Each signed-in visitor edits a temporary copy of the sample data. Edits can reset on cold starts, instance changes or cache eviction. No personal accounts or statement uploads are available on the portfolio deployment. The full app requires separate persistent infrastructure and the settings described in `docs/deployment.md`.

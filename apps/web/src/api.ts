@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || '/api';
+export const API_URL = import.meta.env.VITE_API_URL || '/api';
 export type User = { id: number; username: string; role: string; account_type: 'main' | 'demo' };
 export const tokenStore = {
   get: () => sessionStorage.getItem('rupeelens_session_hint'),

@@ -7,6 +7,16 @@ from .services.rules import seed_global_rules, categorize
 from .services.normalization import classify_flags, dedupe_hash
 
 DEMO_ROWS = [
+    ('2026-05-02','SWIGGY PAYMENTS',810,'debit','upi'),
+    ('2026-05-04','NETFLIX MUMBAI',649,'debit','credit_card'),
+    ('2026-05-05','SPOTIFY INDIA',119,'debit','credit_card'),
+    ('2026-05-09','UBER TRIP',750,'debit','upi'),
+    ('2026-05-12','BLINKIT GROCERY',2900,'debit','upi'),
+    ('2026-05-14','IRCTC UPI',4100,'debit','upi'),
+    ('2026-05-18','AMZN Mktp IN',3899,'debit','credit_card'),
+    ('2026-05-21','MSEB ELECTRICITY',1650,'debit','upi'),
+    ('2026-05-26','FUEL PUMP HPCL',2400,'debit','credit_card'),
+    ('2026-05-28','UPI/ZOMATO/ORDER 323',580,'debit','upi'),
     ('2026-06-01','UPI/ZOMATO/ORDER 8871',640,'debit','upi'),('2026-06-02','SWIGGY PAYMENTS',520,'debit','upi'),('2026-06-03','AMZN Mktp IN',2499,'debit','credit_card'),('2026-06-04','NETFLIX MUMBAI',649,'debit','credit_card'),('2026-06-05','SPOTIFY INDIA',119,'debit','credit_card'),('2026-06-06','UBER TRIP HELP.UBER.COM',380,'debit','upi'),('2026-06-07','BLINKIT GROCERY',1240,'debit','upi'),('2026-06-08','CRED CC PAYMENT',48000,'debit','bank'),('2026-06-09','HDFC CREDIT CARD PAYMENT',35000,'debit','bank'),('2026-06-10','IRCTC UPI',2180,'debit','upi'),('2026-06-11','BOOKMYSHOW',960,'debit','credit_card'),('2026-06-12','AIRTEL BILL PAYMENT',999,'debit','upi'),('2026-06-13','APOLLO PHARMACY',730,'debit','credit_card'),('2026-06-14','SELF TRANSFER TO SBI',10000,'debit','bank'),('2026-06-15','AMAZON REFUND',799,'credit','credit_card'),('2026-06-16','ZEPTOPAY',870,'debit','upi'),('2026-06-17','OLA CABS',450,'debit','credit_card'),('2026-06-18','PRIME VIDEO',299,'debit','credit_card'),('2026-06-19','LOCAL CAFE BANDRA',820,'debit','manual'),('2026-06-20','FUEL PUMP HPCL',3200,'debit','credit_card'),('2026-06-21','MSEB ELECTRICITY',1870,'debit','upi'),('2026-06-22','MYNTRA DESIGNS',2199,'debit','credit_card'),('2026-06-23','RAPIDO BIKE',96,'debit','upi'),('2026-06-24','PAYU COURSE',3999,'debit','credit_card')
 ]
 

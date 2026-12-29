@@ -1,7 +1,12 @@
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
+
+def utc_now():
+    # Preserve the existing timezone-naive UTC database columns.
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
 
 class User(Base):
     __tablename__ = 'users'
@@ -10,7 +15,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(40), default='user')
     account_type: Mapped[str] = mapped_column(String(40), default='main')
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 class Account(Base):
     __tablename__ = 'accounts'
@@ -36,7 +41,7 @@ class ImportBatch(Base):
     status: Mapped[str] = mapped_column(String(40), default='preview')
     parsed_rows: Mapped[list] = mapped_column(JSON, default=list)
     errors: Mapped[list] = mapped_column(JSON, default=list)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 class Transaction(Base):
     __tablename__ = 'transactions'
@@ -73,8 +78,8 @@ class Transaction(Base):
     remark: Mapped[str | None] = mapped_column(Text, nullable=True)
     revisit_flag: Mapped[bool] = mapped_column(Boolean, default=False)
     tags: Mapped[list] = mapped_column(JSON, default=list)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now)
 
 class MerchantRule(Base):
     __tablename__ = 'merchant_rules'
@@ -106,7 +111,7 @@ class Insight(Base):
     title: Mapped[str] = mapped_column(String(180))
     body: Mapped[str] = mapped_column(Text)
     severity: Mapped[str] = mapped_column(String(40), default='info')
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 class AuditLog(Base):
     __tablename__ = 'audit_logs'
@@ -114,4 +119,4 @@ class AuditLog(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True)
     action: Mapped[str] = mapped_column(String(120))
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)

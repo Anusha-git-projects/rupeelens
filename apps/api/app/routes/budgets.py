@@ -9,7 +9,17 @@ router = APIRouter(prefix='/budgets', tags=['budgets'])
 def list_budgets(db: Session = Depends(get_db), user: User = Depends(get_current_user)): return db.query(Budget).filter(Budget.user_id == user.id).all()
 @router.post('')
 def create_budget(payload: BudgetIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    item = Budget(user_id=user.id, **payload.model_dump()); db.add(item); db.commit(); db.refresh(item); return item
+    item = db.query(Budget).filter_by(
+        user_id=user.id, month=payload.month, category=payload.category
+    ).order_by(Budget.id.desc()).first()
+    if item is None:
+        item = Budget(user_id=user.id, **payload.model_dump())
+        db.add(item)
+    else:
+        item.amount = payload.amount
+    db.commit()
+    db.refresh(item)
+    return item
 @router.patch('/{budget_id}')
 def update_budget(budget_id: int, payload: BudgetIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     item = db.query(Budget).filter(Budget.id == budget_id, Budget.user_id == user.id).first();

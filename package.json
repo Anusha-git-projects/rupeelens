@@ -7,7 +7,8 @@
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
     "typecheck": "npm run typecheck -w apps/web",
-    "test:api": "cd apps/api && pytest",
+    "check": "npm run build && npm run test:api",
+    "test:api": "cd apps/api && python -m pytest",
     "seed:demo": "python apps/api/scripts/seed_demo.py"
   }
 }

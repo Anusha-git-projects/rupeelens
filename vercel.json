@@ -1,16 +1,20 @@
 {
-  "version": 2,
-  "installCommand": "npm ci && python -m pip install -r apps/api/requirements.txt",
-  "buildCommand": "npm run build -w apps/web",
+  "installCommand": "npm ci",
+  "buildCommand": "VITE_DEMO_ONLY=true npm run build",
   "outputDirectory": "apps/web/dist",
   "functions": {
-    "apps/api/api/index.py": {
-      "runtime": "python3.11",
+    "api/index.py": {
       "includeFiles": "apps/api/app/**"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/apps/api/api/index.py" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.py"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }

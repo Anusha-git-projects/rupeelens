@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { currentMonth } from '../lib';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { BarChart3, Upload, ReceiptText, Sparkles, WalletCards, RotateCcw, FileText, Landmark, Settings, ShieldCheck, PlugZap, LogOut, Menu, Bell, Shield } from 'lucide-react';
@@ -10,12 +13,17 @@ function NavItems(){ return <nav className="grid gap-1.5">{nav.map(([label,path,
 
 export default function Layout({user}:{user:User}) {
   const navigate = useNavigate();
-  const logout = async () => { try { await api.logout(); } finally { tokenStore.clear(); navigate('/login'); } };
+  const client = useQueryClient();
+  const [month, changeMonth] = useState(() => user.account_type === 'demo' ? '2026-06' : currentMonth());
+  const setMonth = (value:string) => {
+    if (/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/.test(value)) changeMonth(value);
+  };
+  const logout = async () => { try { await api.logout(); } finally { tokenStore.clear(); client.clear(); navigate('/login',{replace:true}); } };
   return <div className="min-h-screen lg:flex">
     <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-80 lg:flex-col lg:border-r lg:border-white/10 lg:bg-[#050b09]/82 lg:p-5 lg:backdrop-blur-2xl">
       <div className="mb-7 flex items-center gap-3">
         <div className="grid h-12 w-12 place-items-center rounded-md bg-emeraldx text-2xl font-black text-ink shadow-glow">₹</div>
-        <div><div className="font-display text-2xl font-black">RupeeLens</div><div className="text-xs font-semibold text-white/42">Personal finance intelligence</div></div>
+        <div><div className="font-display text-2xl font-black">Rupee Lens</div><div className="text-xs font-semibold text-white/42">Personal finance intelligence</div></div>
       </div>
       {user.account_type==='demo' && <div className="mb-4 rounded-md border border-saffronx/25 bg-saffronx/10 p-3 text-xs font-semibold leading-5 text-saffronx">Demo mode — isolated sample data only.</div>}
       <div className="mb-5 rounded-md border border-white/10 bg-white/5 p-3">
@@ -28,15 +36,15 @@ export default function Layout({user}:{user:User}) {
 
     <main className="relative flex-1 overflow-hidden">
       <div className="sticky top-0 z-30 border-b border-white/10 bg-[#050b09]/78 px-4 py-3 backdrop-blur-2xl lg:hidden">
-        <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-md bg-emeraldx font-black text-ink">₹</div><div><div className="font-black">RupeeLens</div><div className="text-xs text-white/42">Command OS</div></div></div><GhostButton className="px-3"><Menu size={17}/></GhostButton></div>
+        <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-md bg-emeraldx font-black text-ink">₹</div><div><div className="font-black">Rupee Lens</div><div className="text-xs text-white/42">{user.account_type==='demo'?'Demo ? Sample data':user.username}</div></div></div><GhostButton onClick={logout}><LogOut size={17}/> Logout</GhostButton></div>
         <div className="no-scrollbar mt-3 flex gap-2 overflow-auto pb-1">{nav.map(([label,path,Icon])=><NavLink key={path} to={path} className={({isActive})=>`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${isActive?'border-emeraldx/30 bg-emeraldx/14 text-emeraldx':'border-white/10 bg-white/5 text-white/60'}`}><Icon size={14}/>{label}</NavLink>)}</div>
       </div>
       <div className="mx-auto max-w-[1500px] p-4 sm:p-6 lg:p-8">
         <motion.header initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <div><p className="text-xs font-black uppercase text-emeraldx/80">See where your money actually goes</p><h1 className="mt-2 font-display text-3xl font-black sm:text-4xl">Personal finance intelligence</h1></div>
-          <div className="flex items-center gap-2"><Badge tone={user.account_type==='demo'?'warn':'good'}>{user.username}</Badge><Badge>JWT protected</Badge><button className="grid h-10 w-10 place-items-center rounded-md border border-white/10 bg-white/6 text-white/62 transition hover:bg-white/10"><Bell size={17}/></button></div>
+          <div className="flex items-center gap-2"><Badge tone={user.account_type==='demo'?'warn':'good'}>{user.username}</Badge><span className="text-sm text-white/60">{user.account_type==='demo'?'Sample data only':'Personal account'}</span></div>
         </motion.header>
-        <Outlet />
+        <Outlet context={[month,setMonth]} />
       </div>
     </main>
   </div>

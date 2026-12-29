@@ -1,4 +1,4 @@
-from datetime import datetime
+from ..models import utc_now
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from rapidfuzz import fuzz
@@ -19,7 +19,7 @@ def categorize(db: Session, user_id: int, description: str) -> dict:
     rules = db.query(MerchantRule).filter(or_(MerchantRule.user_id == user_id, MerchantRule.is_global == True)).order_by(MerchantRule.user_id.desc().nullslast(), MerchantRule.priority.asc()).all()
     for rule in rules:
         if rule.pattern.lower() in low or fuzz.partial_ratio(rule.pattern.lower(), low) > 90:
-            rule.last_used_at = datetime.utcnow()
+            rule.last_used_at = utc_now()
             return {'merchant_normalized': rule.merchant_normalized, 'category': rule.category, 'subcategory': rule.subcategory, 'category_source': 'rule' if rule.user_id else 'global_rule', 'confidence_score': rule.confidence}
     heuristics = [('rent','Rent & Housing'),('grocery','Groceries'),('restaurant','Food & Dining'),('movie','Entertainment'),('insurance','Insurance'),('mutual fund','Investments'),('atm','Cash Withdrawal'),('fee','Fees & Charges')]
     for key, category in heuristics:

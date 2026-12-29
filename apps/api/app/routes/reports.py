@@ -1,3 +1,4 @@
+from ..services.analytics import month_bounds
 import csv, io
 from fastapi import APIRouter, Depends, Response
 from reportlab.lib.pagesizes import A4
@@ -14,7 +15,9 @@ def monthly(month: str, db: Session = Depends(get_db), user: User = Depends(get_
 @router.get('/export.csv')
 def export_csv(month: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     q = db.query(Transaction).filter(Transaction.user_id == user.id)
-    if month: q = q.filter(Transaction.transaction_date >= f'{month}-01', Transaction.transaction_date < f'{month}-32')
+    if month is not None:
+        start, end = month_bounds(month)
+        q = q.filter(Transaction.transaction_date >= start, Transaction.transaction_date < end)
     out = io.StringIO(); writer = csv.writer(out); writer.writerow(['date','merchant','amount','direction','category','mode','remark'])
     for t in q.all(): writer.writerow([t.transaction_date, t.merchant_normalized, t.amount, t.direction, t.category, t.payment_mode, t.remark or ''])
     return Response(out.getvalue(), media_type='text/csv', headers={'Content-Disposition':'attachment; filename=rupeelens.csv'})

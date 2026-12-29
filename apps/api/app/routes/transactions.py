@@ -1,3 +1,4 @@
+from ..services.analytics import month_bounds
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from ..database import get_db
@@ -10,7 +11,9 @@ router = APIRouter(prefix='/transactions', tags=['transactions'])
 @router.get('')
 def list_transactions(month: str | None = None, category: str | None = None, merchant: str | None = None, payment_mode: str | None = None, revisit: bool | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     q = db.query(Transaction).filter(Transaction.user_id == user.id)
-    if month: q = q.filter(Transaction.transaction_date >= f'{month}-01', Transaction.transaction_date < f'{month}-32')
+    if month is not None:
+        start, end = month_bounds(month)
+        q = q.filter(Transaction.transaction_date >= start, Transaction.transaction_date < end)
     if category: q = q.filter(Transaction.category == category)
     if merchant: q = q.filter(Transaction.merchant_normalized.ilike(f'%{merchant}%'))
     if payment_mode: q = q.filter(Transaction.payment_mode == payment_mode)

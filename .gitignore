@@ -12,3 +12,5 @@ uploads/
 *.tsbuildinfo
 *.log
 *.err
+
+/output/rupee-lens/

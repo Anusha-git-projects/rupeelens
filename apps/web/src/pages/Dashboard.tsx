@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Area, AreaChart, Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, IndianRupee, Landmark, ReceiptText, RefreshCcw, ShieldCheck, Sparkles, WalletCards, Zap } from 'lucide-react';
 import { api } from '../api';
-import { rupee, currentMonth } from '../lib';
+import { rupee } from '../lib';
 import { Badge, Card, EmptyState, Input, Reveal, Surface } from '../components/ui';
 
 const colors = ['#59f3c3','#ffb454','#60a5fa','#f472b6','#a78bfa','#f87171','#34d399','#facc15'];
@@ -16,9 +16,16 @@ function Metric({label,value,delta,icon:Icon,tone='default',delay=0}:{label:stri
 function ChartEmpty({title}:{title:string}){return <div className="grid h-[280px] place-items-center rounded-md border border-dashed border-white/12 bg-black/16"><div className="text-center"><Sparkles className="mx-auto text-emeraldx/70"/><p className="mt-3 text-sm font-bold text-white/60">{title}</p><p className="mt-1 text-xs text-white/35">Upload or confirm transactions to populate this view.</p></div></div>}
 
 export default function Dashboard(){
-  const [month,setMonth]=useState(currentMonth());
-  const {data:s={}}=useQuery({queryKey:['summary',month], queryFn:()=>api.summary(month)});
-  const {data:c={category:[],daily:[],merchant:[],mode:[],card:[]}}=useQuery({queryKey:['charts',month], queryFn:()=>api.charts(month)});
+  const [month,setMonth]=useOutletContext<[string,(value:string)=>void]>();
+  const summary=useQuery({queryKey:['summary',month],queryFn:()=>api.summary(month)});
+  if(summary.isError) return <p role="alert">Could not load spending. <button onClick={()=>summary.refetch()}>Retry</button></p>;
+  if(!summary.data) return <p role="status">Loading spending?</p>;
+  const s=summary.data;
+  const series=(values:Record<string,number>)=>Object.entries(values).map(([name,value])=>({name,value}));
+  const c={
+    daily:Object.entries(s.daily).map(([date,amount])=>({date,amount})),
+    category:series(s.category), merchant:series(s.merchant), mode:series(s.mode), card:series(s.card)
+  };
   const total = Number(s.total_spend || 0);
   const budget = Number(s.budget_progress || 0);
   const hasDaily = (c.daily?.length || 0) > 0;
@@ -26,7 +33,7 @@ export default function Dashboard(){
   const hasMerchant = (c.merchant?.length || 0) > 0;
 
   return <div className="space-y-8">
-    <Reveal><Card className="relative overflow-hidden p-6 sm:p-8 lg:p-9"><div className="absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(circle_at_60%_30%,rgba(89,243,195,.16),transparent_18rem)]"/><div className="relative grid gap-7 xl:grid-cols-[1.15fr_.85fr]"><div><div className="flex flex-wrap items-center gap-2"><Badge tone="good">Command Center</Badge><Badge>{month}</Badge><Badge tone={budget > 95 ? 'danger' : budget > 75 ? 'warn' : 'default'}>{budget || 0}% budget used</Badge></div><h2 className="mt-5 max-w-3xl text-4xl font-black leading-[1.04] sm:text-5xl lg:text-6xl">{rupee(total)} <span className="block text-white/48">actual spend mapped.</span></h2><p className="mt-5 max-w-2xl text-sm leading-6 text-white/58">Actual expense excludes card payments, self-transfers, duplicate rows, and other money movement noise. Start here, then drill into merchants and transactions.</p><div className="mt-7 flex flex-wrap gap-3"><Surface className="px-4 py-3"><div className="text-xs text-white/38">Top category</div><div className="mt-1 font-black">{s.top_category || 'None'}</div></Surface><Surface className="px-4 py-3"><div className="text-xs text-white/38">Top merchant</div><div className="mt-1 font-black">{s.top_merchant || 'None'}</div></Surface><Surface className="px-4 py-3"><div className="text-xs text-white/38">Refunds</div><div className="mt-1 font-black text-emeraldx">{rupee(s.refunds)}</div></Surface></div></div><div className="grid content-between gap-4"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase text-white/38">Month selector</p><p className="mt-1 text-sm text-white/55">Review one statement month at a time.</p></div><CalendarDays className="text-saffronx"/></div><Input type="month" value={month} onChange={e=>setMonth(e.target.value)}/><div className="grid grid-cols-2 gap-3"><Surface><div className="text-xs text-white/38">Weekend</div><div className="mt-2 text-xl font-black">{rupee(s.weekend_spend)}</div></Surface><Surface><div className="text-xs text-white/38">Weekday</div><div className="mt-2 text-xl font-black">{rupee(s.weekday_spend)}</div></Surface></div></div></div></Card></Reveal>
+    <Reveal><Card className="relative overflow-hidden p-6 sm:p-8 lg:p-9"><div className="absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(circle_at_60%_30%,rgba(89,243,195,.16),transparent_18rem)]"/><div className="relative grid gap-7 xl:grid-cols-[1.15fr_.85fr]"><div><div className="flex flex-wrap items-center gap-2"><Badge tone="good">Command Center</Badge><Badge>{month}</Badge><Badge tone={budget > 95 ? 'danger' : budget > 75 ? 'warn' : 'default'}>{s.budget_limit ? budget+'% budget used' : 'No overall limit'}</Badge></div><h2 className="mt-5 max-w-3xl text-4xl font-black leading-[1.04] sm:text-5xl lg:text-6xl">{rupee(total)} <span className="block text-white/48">actual spend mapped.</span></h2><p className="mt-5 max-w-2xl text-sm leading-6 text-white/58">Actual expense excludes card payments, self-transfers, duplicate rows, and other money movement noise. Start here, then drill into merchants and transactions.</p><div className="mt-7 flex flex-wrap gap-3"><Surface className="px-4 py-3"><div className="text-xs text-white/38">Top category</div><div className="mt-1 font-black">{s.top_category || 'None'}</div></Surface><Surface className="px-4 py-3"><div className="text-xs text-white/38">Top merchant</div><div className="mt-1 font-black">{s.top_merchant || 'None'}</div></Surface><Surface className="px-4 py-3"><div className="text-xs text-white/38">Refunds</div><div className="mt-1 font-black text-emeraldx">{rupee(s.refunds)}</div></Surface></div></div><div className="grid content-between gap-4"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase text-white/38">Month selector</p><p className="mt-1 text-sm text-white/55">Review one statement month at a time.</p></div><CalendarDays className="text-saffronx"/></div><Input aria-label="Reporting month" type="month" value={month} onChange={e=>setMonth(e.target.value)}/><div className="grid grid-cols-2 gap-3"><Surface><div className="text-xs text-white/38">Weekend</div><div className="mt-2 text-xl font-black">{rupee(s.weekend_spend)}</div></Surface><Surface><div className="text-xs text-white/38">Weekday</div><div className="mt-2 text-xl font-black">{rupee(s.weekday_spend)}</div></Surface></div></div></div></Card></Reveal>
 
     <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"><Metric label="Credit card" value={rupee(s.credit_card_spend)} icon={WalletCards} delay={.03}/><Metric label="UPI spend" value={rupee(s.upi_spend)} icon={Zap} tone="warn" delta="quick taps" delay={.06}/><Metric label="Excluded movement" value={rupee(s.excluded_transfers)} icon={RefreshCcw} tone="good" delta="removed" delay={.09}/><Metric label="Manual/cash" value={rupee(s.manual_spend)} icon={IndianRupee} delay={.12}/></section>
 

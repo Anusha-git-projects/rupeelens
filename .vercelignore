@@ -1,0 +1,8 @@
+.venv
+output
+**/__pycache__
+**/*.db
+**/uploads
+*.log
+.env*
+preview

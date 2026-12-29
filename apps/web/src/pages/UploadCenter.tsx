@@ -19,8 +19,15 @@ export default function UploadCenter(){
   const uploads=useQuery({queryKey:['uploads'],queryFn:api.uploads});
   const selectedFiles = useMemo(()=>Array.from(files ?? []),[files]);
   const upload=useMutation({mutationFn:()=>{const fd=new FormData(); fd.append('source_type',source); if(account) fd.append('account_id',account); selectedFiles.forEach((f: File) => fd.append('files', f)); return api.upload(fd)}, onSuccess:(batches:any[])=>{qc.invalidateQueries({queryKey:['uploads']}); setExpandedBatch(batches[0]?.id ?? null); setNotice('Parsing complete. Review the batch before confirming.')}});
-  const confirm=useMutation({mutationFn:(id:number)=>api.confirmUpload(id), onSuccess:(result:any)=>{setNotice(result.inserted+' transactions imported. Dashboard data is refreshing.'); ['uploads','summary','charts','transactions','insights'].forEach(key=>qc.invalidateQueries({queryKey:[key]}))}});
+  const confirm=useMutation({mutationFn:(id:number)=>api.confirmUpload(id), onSuccess:(result:any)=>{setNotice(result.inserted+' transactions imported. Dashboard data is refreshing.'); ['uploads','summary','tx','revisit','report','insights'].forEach(key=>qc.invalidateQueries({queryKey:[key]}))}});
 
+  if(qc.getQueryData<{account_type:string}>(['me'])?.account_type==='demo'){
+    return <Card>
+      <h2 className="text-2xl font-bold">Statement imports</h2>
+      <p className="my-4 text-white/70">Uploads are disabled in the shared demo. Personal accounts can preview a PDF, CSV or spreadsheet before importing transactions.</p>
+      <a className="text-emeraldx" href="/transactions">Explore sample transactions ?</a>
+    </Card>
+  }
   return <div className="space-y-7">
     <PageTitle eyebrow="Upload Center" title="Import statements with a review gate." description="RupeeLens treats every upload as sensitive financial data. Files are parsed into preview batches first, then you confirm only the rows that make sense." action={<Badge tone="good">Upload → Parse → Review → Fix → Confirm</Badge>} />
 

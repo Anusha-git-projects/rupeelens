@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .config import get_settings
@@ -8,7 +9,15 @@ from .routes import auth, accounts, uploads, transactions, dashboard, insights, 
 settings = get_settings()
 settings.validate_runtime()
 
-app = FastAPI(title='RupeeLens API', version='0.1.0')
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try: ensure_users(db)
+    finally: db.close()
+    yield
+
+app = FastAPI(lifespan=lifespan, title='RupeeLens API', version='0.1.0')
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -27,13 +36,6 @@ app.include_router(rules.router, prefix='/api')
 app.include_router(reports.router, prefix='/api')
 app.include_router(integrations.router, prefix='/api')
 app.include_router(assistant.router, prefix='/api')
-
-@app.on_event('startup')
-def startup():
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try: ensure_users(db)
-    finally: db.close()
 
 @app.get('/api/health')
 def health(): return {'ok': True, 'service': 'rupeelens', 'env': settings.app_env}

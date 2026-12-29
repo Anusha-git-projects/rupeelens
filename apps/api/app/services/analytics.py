@@ -1,3 +1,4 @@
+from fastapi import HTTPException
 from collections import defaultdict
 from datetime import datetime
 from statistics import mean, pstdev
@@ -6,8 +7,11 @@ from ..models import Transaction, Budget
 
 
 def month_bounds(month: str):
-    start = datetime.strptime(month + '-01', '%Y-%m-%d').date()
-    end = datetime(start.year + (start.month // 12), (start.month % 12) + 1, 1).date()
+    try:
+        start = datetime.strptime(month + '-01', '%Y-%m-%d').date()
+        end = datetime(start.year + (start.month // 12), (start.month % 12) + 1, 1).date()
+    except ValueError:
+        raise HTTPException(422, 'Expected a valid month in YYYY-MM format') from None
     return start, end
 
 
@@ -88,7 +92,7 @@ def summary(db: Session, user_id: int, month: str) -> dict:
     overall_budget = budgets.get('Overall', 0)
     top_cat = max(by_cat.items(), key=lambda x: x[1], default=('Uncategorized', 0))
     top_merch = max(by_merch.items(), key=lambda x: x[1], default=('None', 0))
-    return {'month': month, 'total_spend': round(total,2), 'credit_card_spend': round(by_mode['credit_card'],2), 'upi_spend': round(by_mode['upi'],2), 'manual_spend': round(by_mode['manual'] + by_mode['cash'],2), 'excluded_transfers': round(excluded,2), 'refunds': round(refunds,2), 'top_category': top_cat[0], 'top_merchant': top_merch[0], 'mom_change': 0, 'budget_progress': round((total / overall_budget) * 100, 1) if overall_budget else 0, 'category': dict(by_cat), 'merchant': dict(sorted(by_merch.items(), key=lambda x: x[1], reverse=True)[:10]), 'mode': dict(by_mode), 'card': dict(by_card), 'daily': dict(sorted(daily.items())), 'weekend_spend': round(weekend, 2), 'weekday_spend': round(weekday, 2), 'needs_revisit': len([t for t in txs if t.revisit_flag]), 'subscriptions': [m for m in by_merch if m.lower() in ['netflix','spotify','prime video','hotstar']], 'uncategorized': len([t for t in txs if t.category == 'Uncategorized']), 'low_confidence': low_confidence}
+    return {'month': month, 'total_spend': round(total,2), 'credit_card_spend': round(by_mode['credit_card'],2), 'upi_spend': round(by_mode['upi'],2), 'manual_spend': round(by_mode['manual'] + by_mode['cash'],2), 'excluded_transfers': round(excluded,2), 'refunds': round(refunds,2), 'top_category': top_cat[0], 'top_merchant': top_merch[0], 'transaction_count': len(txs), 'budget_limit': overall_budget, 'budget_progress': round((total / overall_budget) * 100, 1) if overall_budget else 0, 'category': dict(by_cat), 'merchant': dict(sorted(by_merch.items(), key=lambda x: x[1], reverse=True)[:10]), 'mode': dict(by_mode), 'card': dict(by_card), 'daily': dict(sorted(daily.items())), 'weekend_spend': round(weekend, 2), 'weekday_spend': round(weekday, 2), 'needs_revisit': len([t for t in txs if t.revisit_flag]), 'subscriptions': [m for m in by_merch if m.lower() in ['netflix','spotify','prime video','hotstar']], 'uncategorized': len([t for t in txs if t.category == 'Uncategorized']), 'low_confidence': low_confidence}
 
 
 def build_insights(db: Session, user_id: int, month: str) -> list[dict]:
