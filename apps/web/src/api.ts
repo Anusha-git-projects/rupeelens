@@ -1,5 +1,5 @@
 export const API_URL = import.meta.env.VITE_API_URL || '/api';
-export type User = { id: number; username: string; role: string; account_type: 'main' | 'demo' | 'guest' };
+export type User = { samples?: boolean; id: number; username: string; role: string; account_type: 'main' | 'demo' | 'guest' };
 export const tokenStore = {
   get: () => sessionStorage.getItem('rupeelens_session_hint'),
   set: () => sessionStorage.setItem('rupeelens_session_hint', '1'),
@@ -26,7 +26,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.json();
 }
 export const api = {
-  guest: () => request<{user:User}>('/auth/guest',{method:'POST'}),
+  guest: (samples:boolean) => request<{user:User}>('/auth/guest?samples='+samples,{method:'POST'}),
   availability: () => request<{personal:boolean}>('/auth/availability'),
   login: (username: string, password: string) => request<{access_token:string; user:User}>('/auth/login', { method:'POST', body: JSON.stringify({username,password}) }),
   logout: () => request<{ok:boolean}>('/auth/logout', { method:'POST' }),

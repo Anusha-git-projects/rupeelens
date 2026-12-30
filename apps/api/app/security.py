@@ -13,10 +13,10 @@ def verify_password(password: str, password_hash: str) -> bool:
     except ValueError:
         return False
 
-def create_access_token(user_id: int, username: str, role: str, account_type: str) -> str:
+def create_access_token(user_id: int, username: str, role: str, account_type: str, *, samples: bool = False) -> str:
     settings = get_settings()
     payload = {
-        'jti': secrets.token_hex(16), 'sub': str(user_id), 'username': username, 'role': role, 'account_type': account_type,
+        'jti': secrets.token_hex(16), 'samples': samples, 'sub': str(user_id), 'username': username, 'role': role, 'account_type': account_type,
         'exp': datetime.now(timezone.utc) + timedelta(hours=12), 'iat': datetime.now(timezone.utc)
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)

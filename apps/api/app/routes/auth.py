@@ -43,14 +43,14 @@ def logout(response: Response):
     return {'ok': True}
 
 @router.get('/me')
-def me(user: User = Depends(get_current_user)):
-    return {'id': user.id, 'username': user.username, 'role': user.role, 'account_type': user.account_type}
+def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return {'id': user.id, 'username': user.username, 'role': user.role, 'account_type': user.account_type, 'samples': db.info.get('samples', False)}
 
 @router.post('/guest', response_model=TokenResponse)
-def start_guest(response: Response):
-    token = create_access_token(1, 'Guest', 'guest', 'guest')
+def start_guest(response: Response, samples: bool = False):
+    token = create_access_token(1, 'Guest', 'guest', 'guest', samples=samples)
     _set_session_cookie(response, token)
-    return {'access_token': token, 'user': {'id': 1, 'username': 'Guest', 'role': 'guest', 'account_type': 'guest'}}
+    return {'access_token': token, 'user': {'id': 1, 'username': 'Guest', 'role': 'guest', 'account_type': 'guest', 'samples': samples}}
 
 
 @router.get('/availability')

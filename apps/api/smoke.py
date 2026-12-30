@@ -11,13 +11,17 @@ from fastapi.staticfiles import StaticFiles
 from playwright.sync_api import sync_playwright, expect
 
 
-def exercise(browser):
+def exercise(browser, port):
     page = browser.new_page(viewport={'width': 1440, 'height': 960})
     errors = []
+    page.on('response', lambda r: print(r.status, r.url, flush=True) if r.status >= 400 else None)
+    page.on('requestfailed', lambda r: print(r.failure, r.url, flush=True))
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 and not r.url.endswith('/auth/me') else None)
-    page.goto('http://127.0.0.1:8765/login')
+    page.goto(f'http://127.0.0.1:{port}/login')
+    page.get_by_label('Include sample data',exact=False).check()
     page.get_by_text('Continue as guest').click()
+    expect(page.get_by_text('Sample data only')).to_be_visible()
     expect(page.get_by_label('Reporting month')).to_have_value('2026-06')
     for path in ['upload','transactions','insights','budgets','revisit','accounts','rules','integrations','settings','reports']:
         page.locator(f'nav a[href="/{path}"]').click()
@@ -40,11 +44,19 @@ def exercise(browser):
     expect(page.get_by_text('Personal account')).to_be_visible()
     page.get_by_role('button',name='Logout').click()
     page.get_by_text('Continue as guest').click()
-    expect(page.get_by_label('Reporting month')).to_have_value('2026-06')
-    page.get_by_label('Reporting month').fill('2026-05')
-    page.locator('a[href="/budgets"]:visible').click()
-    page.wait_for_load_state('networkidle')
-    expect(page.get_by_text('over budget',exact=False)).to_have_count(0)
+    expect(page.get_by_text('No transactions for',exact=False)).to_be_visible()
+    expect(page.get_by_text('Sample data only')).to_have_count(0)
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    response = page.request.post('http://127.0.0.1:'+str(port)+'/api/uploads', multipart={
+        'source_type':'UPI CSV/XLSX',
+        'files':{'name':'test.csv','mimeType':'text/csv','buffer':b'date,description,amount\n2026-04-19,ZOMATO,75'},
+    })
+    batch = response.json()[0]
+    result = page.request.post(f'http://127.0.0.1:{port}/api/uploads/{batch["id"]}/confirm')
+    assert result.json()['latest_month'] == '2026-04'
+    page.get_by_label('Reporting month').fill('2026-04')
+    expect(page.get_by_text('1 transaction recorded',exact=False)).to_be_visible()
+    expect(page.get_by_text('Sample data only')).to_have_count(0)
     assert not errors, errors
 
 
@@ -58,7 +70,7 @@ def run():
     def spa(path: str):
         return FileResponse(web/'index.html')
 
-    server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=8765, log_level='warning'))
+    server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=0, log_level='warning'))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     try:
@@ -69,7 +81,7 @@ def run():
         assert server.started
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL'))
-            exercise(browser)
+            exercise(browser, server.servers[0].sockets[0].getsockname()[1])
             browser.close()
     finally:
         server.should_exit = True

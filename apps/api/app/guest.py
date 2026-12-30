@@ -1,13 +1,10 @@
-import shutil
 from functools import lru_cache
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from threading import Lock
 
 from jwt import InvalidTokenError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import QueuePool
 
 from .config import get_settings
 from .database import Base
@@ -18,28 +15,23 @@ from .seed import seed_demo_data, seed_global_rules
 _lock = Lock()
 
 
-@lru_cache(maxsize=1)
-def _template():
-    folder = TemporaryDirectory()
-    path = Path(folder.name) / 'sample.db'
-    engine = create_engine('sqlite:///' + str(path), poolclass=NullPool)
+@lru_cache(maxsize=32)
+def _workspace(session_id, samples):
+    # One connection per temporary guest database. Queue concurrent requests
+    # so two transactions cannot share the connection at the same time.
+    engine = create_engine(
+        'sqlite://', poolclass=QueuePool, pool_size=1, max_overflow=0,
+        connect_args={'check_same_thread': False},
+    )
     Base.metadata.create_all(engine)
     with Session(engine) as db:
         seed_global_rules(db)
         guest = User(id=1, username='Guest', password_hash='!', role='guest', account_type='guest')
         db.add(guest)
         db.commit()
-        seed_demo_data(db, guest)
-    return folder, path
-
-
-@lru_cache(maxsize=32)
-def _workspace(session_id):
-    _, template = _template()
-    folder = TemporaryDirectory()
-    path = Path(folder.name) / 'guest.db'
-    shutil.copyfile(template, path)
-    return folder, create_engine('sqlite:///' + str(path), poolclass=NullPool)
+        if samples:
+            seed_demo_data(db, guest)
+    return engine
 
 
 def guest_session(request):
@@ -54,6 +46,7 @@ def guest_session(request):
     if claims.get('account_type') != 'guest' or not claims.get('jti'):
         return None
     with _lock:
-        folder, engine = _workspace(claims['jti'])
+        samples = claims.get('samples', True)
+        engine = _workspace(claims['jti'], samples)
     # Keep the workspace alive until all requests using it have finished.
-    return Session(engine, info={'workspace': folder})
+    return Session(engine, info={'samples': samples})

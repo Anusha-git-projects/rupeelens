@@ -1,3 +1,4 @@
+import { useOutletContext } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, ListChecks, UploadCloud, Wand2 } from 'lucide-react';
@@ -9,6 +10,7 @@ const sources = ['Credit Card Statement PDF','Credit Card CSV/XLSX','UPI CSV/XLS
 const steps = ['Upload','Parse','Review','Fix','Confirm'];
 
 export default function UploadCenter(){
+  const [,setMonth]=useOutletContext<[string,(value:string)=>void]>();
   const qc=useQueryClient();
   const [source,setSource]=useState('UPI CSV/XLSX');
   const [account,setAccount]=useState('');
@@ -19,7 +21,8 @@ export default function UploadCenter(){
   const uploads=useQuery({queryKey:['uploads'],queryFn:api.uploads});
   const selectedFiles = useMemo(()=>Array.from(files ?? []),[files]);
   const upload=useMutation({mutationFn:()=>{const fd=new FormData(); fd.append('source_type',source); if(account) fd.append('account_id',account); selectedFiles.forEach((f: File) => fd.append('files', f)); return api.upload(fd)}, onSuccess:(batches:any[])=>{qc.invalidateQueries({queryKey:['uploads']}); setExpandedBatch(batches[0]?.id ?? null); setNotice('Parsing complete. Review the batch before confirming.')}});
-  const confirm=useMutation({mutationFn:(id:number)=>api.confirmUpload(id), onSuccess:(result:any)=>{setNotice(result.inserted+' transactions imported. Dashboard data is refreshing.'); ['uploads','summary','tx','revisit','report','insights'].forEach(key=>qc.invalidateQueries({queryKey:[key]}))}});
+  const confirm=useMutation({mutationFn:(id:number)=>api.confirmUpload(id), onSuccess:(result:any)=>{if(result.latest_month) setMonth(result.latest_month);
+    setNotice(result.inserted+' transactions imported.'+(result.latest_month?' Dashboard month set to '+result.latest_month+'.':'')); ['uploads','summary','tx','revisit','report','insights'].forEach(key=>qc.invalidateQueries({queryKey:[key]}))}});
 
   const guest=qc.getQueryData<{account_type:string}>(['me'])?.account_type==='guest';
   return <div className="space-y-7">

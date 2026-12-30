@@ -23,7 +23,7 @@ Set `VITE_API_URL=http://localhost:8000/api` for local frontend development if y
 
 ## Guest access
 
-Choose **Continue as guest** to start a fresh workspace with May and June 2026 sample transactions. Guests can edit budgets and import fictional data. Each guest session uses its own temporary database. Hosting restarts, eviction or a different server instance can reset edits. Guest uploads are limited to three files and 2 MB per request.
+Choose **Continue as guest** to start an empty workspace. Check **Include sample data** before entering to explore May and June 2026. Guests can edit budgets and import fictional data. Each guest session uses its own temporary database. Hosting restarts, eviction or a different server instance can reset edits. Guest uploads are limited to three files and 2 MB per request.
 
 ## Main User
 
@@ -35,7 +35,7 @@ Set `MAIN_USERNAME` and either `MAIN_PASSWORD` or `MAIN_PASSWORD_HASH` in `.env`
 npm run check
 ```
 
-The check builds the TypeScript frontend and runs pytest. For a browser walkthrough, run these commands in the activated virtual environment after building. The script serves the build on loopback port 8765 with a disposable SQLite database.
+The check builds the TypeScript frontend and runs pytest. For a browser walkthrough, run these commands in the activated virtual environment after building. The script serves the build on an available loopback port with a disposable SQLite database.
 
 ```powershell
 python -m pip install playwright

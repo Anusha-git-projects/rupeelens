@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import Account, ImportBatch, User
+from ..models import Account, ImportBatch, Transaction, User
 from ..services.imports import preview_rows, confirm_rows
 router = APIRouter(prefix='/uploads', tags=['uploads'])
 @router.post('')
@@ -51,7 +51,14 @@ def confirm(batch_id: int, db: Session = Depends(get_db), user: User = Depends(g
     if batch.status == 'imported': raise HTTPException(409, 'This batch has already been imported')
     if batch.errors: raise HTTPException(422, detail={'message': 'This batch has parser errors and cannot be confirmed', 'errors': batch.errors})
     if not batch.parsed_rows: raise HTTPException(422, 'This batch contains no parsed transactions')
-    inserted = confirm_rows(db, user.id, batch.id, batch.parsed_rows); batch.status='imported'; db.commit(); return {'inserted': inserted, 'batch_id': batch.id}
+    inserted = confirm_rows(db, user.id, batch.id, batch.parsed_rows)
+    batch.status = 'imported'
+    db.commit()
+    last = db.query(Transaction.transaction_date).filter_by(
+        user_id=user.id, import_batch_id=batch.id
+    ).order_by(Transaction.transaction_date.desc()).first()
+    return {'inserted': inserted, 'batch_id': batch.id,
+            'latest_month': last[0].strftime('%Y-%m') if last else None}
 @router.delete('/{batch_id}')
 def delete(batch_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     batch = db.query(ImportBatch).filter(ImportBatch.id == batch_id, ImportBatch.user_id == user.id).first();

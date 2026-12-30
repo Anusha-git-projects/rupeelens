@@ -1,21 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowRight, BadgeIndianRupee, Banknote, CreditCard, Eye, Fingerprint, Gauge, LockKeyhole, ReceiptText, ShieldCheck, Sparkles, TrendingUp, WalletCards } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { api, tokenStore } from '../api';
 import { Button, GhostButton, Input } from '../components/ui';
 
-const insightCards = [
-  { label: 'Food & Dining', value: '+18%', detail: 'Weekend ordering spike', icon: TrendingUp },
-  { label: 'Subscriptions', value: '3', detail: 'Netflix, Spotify, Prime', icon: ReceiptText },
-  { label: 'UPI this month', value: '₹12,430', detail: 'Small payments under watch', icon: BadgeIndianRupee },
-  { label: 'Excluded safely', value: '₹48k', detail: 'Credit card payment removed', icon: ShieldCheck }
-];
-
-const rails = ['HDFC Regalia', 'ICICI Amazon Pay', 'Google Pay UPI', 'SBI Salary'];
-
 export default function Login(){
+  const [samples,setSamples]=useState(false);
   const [username,setUsername]=useState('');
   const [password,setPassword]=useState('');
   const [error,setError]=useState('');
@@ -25,46 +16,33 @@ export default function Login(){
   const availability=useQuery({queryKey:['availability'],queryFn:api.availability,retry:1});
   async function doLogin(guest=false){
     setLoading(true); setError('');
-    try{ const res=await (guest ? api.guest() : api.login(username.trim(),password)); client.clear(); client.setQueryData(['me'],res.user); tokenStore.set(); nav('/',{replace:true}); }
+    try{ const res=await (guest ? api.guest(samples) : api.login(username.trim(),password)); client.clear(); client.setQueryData(['me'],res.user); tokenStore.set(); nav('/',{replace:true}); }
     catch(e){ setError(guest?'Guest access failed. Please try again.':'Could not sign in. Check your username and password.'); }
     finally{ setLoading(false); }
   }
-  return <main className="relative min-h-screen overflow-hidden bg-ink text-white">
-    <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(89,243,195,.28),transparent_28rem),radial-gradient(circle_at_90%_18%,rgba(255,180,84,.22),transparent_26rem),linear-gradient(145deg,#06100e,#0d1816_46%,#17150f)]" />
-    <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/10 to-transparent" />
-    <div className="relative mx-auto grid min-h-screen max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[1.1fr_.9fr] lg:px-8">
-      <section className="flex min-h-[58vh] flex-col justify-between py-8 lg:min-h-screen lg:py-10">
-        <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} className="flex items-center gap-3">
-          <div className="grid h-12 w-12 place-items-center rounded-md bg-emeraldx text-2xl font-black text-ink shadow-glow">₹</div>
-          <div><div className="font-display text-2xl font-black">Rupee Lens</div><div className="text-xs uppercase text-emeraldx/80">Spend Intelligence OS</div></div>
-        </motion.div>
-        <motion.div initial={{opacity:0,y:28}} animate={{opacity:1,y:0}} transition={{delay:.08}} className="max-w-3xl">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/8 px-3 py-1 text-sm text-white/70 backdrop-blur"><Eye size={15}/> Statement chaos, made visible</div>
-          <h1 className="font-display text-6xl font-black leading-[.92] sm:text-7xl xl:text-8xl">See where your money actually goes.</h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-white/58">Upload credit cards, UPI exports, bank statements, and manual spends. RupeeLens separates real lifestyle spend from transfers, refunds, and card payments.</p>
-        </motion.div>
-        <div className="grid gap-3 sm:grid-cols-4">{rails.map((r,i)=><motion.div key={r} initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.16+i*.06}} className="rounded-md border border-white/10 bg-white/7 p-3 backdrop-blur"><CreditCard className="mb-3 text-emeraldx" size={18}/><div className="text-sm font-bold">{r}</div><div className="mt-1 text-xs text-white/38">isolated source</div></motion.div>)}</div>
-      </section>
-      <section className="flex items-center justify-center py-8">
-        <motion.div initial={{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} transition={{delay:.1}} className="w-full max-w-xl">
-          <div className="glass card relative overflow-hidden p-5 shadow-glow">
-            <h2 className="text-2xl font-black">Sign in to Rupee Lens</h2>
-            <p className="mb-5 mt-2 text-sm text-white/65">Access your personal transactions, budgets and reports.</p>
+  return <main className="grid min-h-screen place-items-center px-5 py-10">
+    <section className="w-full max-w-md">
+      <h1 className="flex items-center gap-3 text-3xl font-black">
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-emeraldx text-ink">&#8377;</span> Rupee Lens
+      </h1>
+      <p className="mb-7 mt-3 text-white/70">See where your money went, one month at a time.</p>
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 sm:p-8">
+        <h2 className="mb-5 text-xl font-bold">Personal sign-in</h2>
             {availability.data?.personal ? <form className="grid gap-3" onSubmit={e=>{e.preventDefault();doLogin()}}>
               <label>Username<Input required className="mt-1" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)}/></label>
               <label>Password<Input required className="mt-1" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
-              <Button disabled={loading} type="submit"><LockKeyhole size={17}/> Sign in</Button>
+              <Button disabled={loading} type="submit">Sign in</Button>
             </form> : <p className="text-saffronx" role="status">{availability.isLoading?'Checking availability...':'Personal sign-in is temporarily unavailable.'}</p>}
-            <div className="mt-6 grid gap-3 border-t border-white/10 pt-5">
-              <GhostButton disabled={loading} onClick={()=>doLogin(true)}><Sparkles size={17}/> Continue as guest <ArrowRight size={16}/></GhostButton>
-              <p className="text-sm leading-6 text-white/65">Explore sample data, edit budgets and try imports. Guest changes can reset at any time. Use fictional data only.</p>
-            </div>
-            {error && <p className="mt-3 text-saffronx" role="alert">{error}</p>}
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">{insightCards.map((item,i)=>{const Icon=item.icon; return <motion.div key={item.label} initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:.22+i*.06}} className="glass card p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-xs uppercase text-white/38">{item.label}</p><div className="mt-2 text-2xl font-black">{item.value}</div><p className="mt-1 text-xs text-white/45">{item.detail}</p></div><div className="rounded-md bg-emeraldx/12 p-2 text-emeraldx"><Icon size={18}/></div></div></motion.div>})}</div>
-          <div className="mt-4 grid grid-cols-3 gap-3 text-xs text-white/48"><div className="rounded-md border border-white/10 bg-white/5 p-3"><WalletCards size={16} className="mb-2 text-emeraldx"/>Cards tracked separately</div><div className="rounded-md border border-white/10 bg-white/5 p-3"><Banknote size={16} className="mb-2 text-saffronx"/>Transfers excluded</div><div className="rounded-md border border-white/10 bg-white/5 p-3"><Gauge size={16} className="mb-2 text-sky-300"/>Awareness score</div></div>
-        </motion.div>
-      </section>
-    </div>
+        <div className="mt-6 grid gap-4 border-t border-white/15 pt-5">
+          <label className="flex items-center gap-3 text-sm">
+            <input type="checkbox" className="h-4 w-4 accent-emeraldx" checked={samples} onChange={e=>setSamples(e.target.checked)}/>
+            Include sample data for May and June 2026
+          </label>
+          <GhostButton disabled={loading} onClick={()=>doLogin(true)}>Continue as guest <ArrowRight size={16}/></GhostButton>
+          <p className="text-sm leading-5 text-white/65">Guest sessions are temporary. Only use fictional data.</p>
+        </div>
+        {error && <p className="mt-3 text-saffronx" role="alert">{error}</p>}
+      </div>
+    </section>
   </main>
 }

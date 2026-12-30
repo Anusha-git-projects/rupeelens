@@ -22,5 +22,9 @@ def test_csv_upload_preview_and_confirm_for_main_user(client, main_headers):
     assert confirm.status_code == 200
     assert confirm.json()['inserted'] == 2
     summary = client.get('/api/dashboard/summary?month=2026-06', headers=main_headers).json()
+    assert confirm.json()['latest_month'] == '2026-06'
+    assert summary['sample_count'] == 0
+    assert summary['first_date'] == '2026-06-25'
+    assert summary['last_date'] == '2026-06-26'
     assert summary['total_spend'] == 321
     assert summary['excluded_transfers'] == 12000
