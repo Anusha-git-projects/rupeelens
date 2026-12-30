@@ -17,7 +17,7 @@ def exercise(browser):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 and not r.url.endswith('/auth/me') else None)
     page.goto('http://127.0.0.1:8765/login')
-    page.get_by_text('Explore demo dashboard').click()
+    page.get_by_text('Continue as guest').click()
     expect(page.get_by_label('Reporting month')).to_have_value('2026-06')
     for path in ['upload','transactions','insights','budgets','revisit','accounts','rules','integrations','settings','reports']:
         page.locator(f'nav a[href="/{path}"]').click()
@@ -33,7 +33,18 @@ def exercise(browser):
     page.get_by_role('button',name='Save').click()
     expect(page.get_by_text('over budget',exact=False)).to_be_visible()
     page.get_by_role('button',name='Logout').click()
-    expect(page.get_by_text('Explore demo dashboard')).to_be_visible()
+    expect(page.get_by_text('Continue as guest')).to_be_visible()
+    page.get_by_label('Username').fill('owner-test')
+    page.get_by_label('Password').fill('local-smoke-password')
+    page.get_by_role('button',name='Sign in',exact=True).click()
+    expect(page.get_by_text('Personal account')).to_be_visible()
+    page.get_by_role('button',name='Logout').click()
+    page.get_by_text('Continue as guest').click()
+    expect(page.get_by_label('Reporting month')).to_have_value('2026-06')
+    page.get_by_label('Reporting month').fill('2026-05')
+    page.locator('a[href="/budgets"]:visible').click()
+    page.wait_for_load_state('networkidle')
+    expect(page.get_by_text('over budget',exact=False)).to_have_count(0)
     assert not errors, errors
 
 
@@ -69,6 +80,7 @@ def run():
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as folder:
         os.environ.update(DATABASE_URL='sqlite:///'+str(Path(folder)/'test.db'),
-                          APP_ENV='development', DEMO_USERNAME='demo', DEMO_PASSWORD='demo123',
+                          APP_ENV='development', MAIN_USERNAME='owner-test', MAIN_PASSWORD='local-smoke-password',
+                          MAIN_PASSWORD_HASH='', DEMO_USERNAME='demo', DEMO_PASSWORD='demo123',
                           DEMO_PASSWORD_HASH='', JWT_COOKIE_SECURE='false', JWT_COOKIE_DOMAIN='')
         run()

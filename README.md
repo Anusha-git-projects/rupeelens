@@ -21,11 +21,9 @@ npm run dev
 
 Set `VITE_API_URL=http://localhost:8000/api` for local frontend development if you run the API separately. For cross-origin local dev keep `JWT_COOKIE_SECURE=false` and include the Vite origin in `CORS_ORIGINS`.
 
-## Demo Login
+## Guest access
 
-Choose **Explore demo dashboard** with the default demo credentials (`demo` / `demo123`). Fresh installations include May and June 2026. Open Reports to compare purchases, then change the month and open Budgets to edit a limit. Existing databases keep their data.
-
-Demo visitors share a sample account. Changes are visible to other visitors. Uploads are disabled there. Personal accounts open on the current month. Uploaded statements are processed in temporary storage and parsed previews are saved in the database.
+Choose **Continue as guest** to start a fresh workspace with May and June 2026 sample transactions. Guests can edit budgets and import fictional data. Each guest session uses its own temporary database. Hosting restarts, eviction or a different server instance can reset edits. Guest uploads are limited to three files and 2 MB per request.
 
 ## Main User
 
@@ -45,8 +43,8 @@ python -m playwright install chromium
 python apps/api/smoke.py
 ```
 
-## Vercel portfolio demo
+## Vercel
 
-The root Vercel build enables demo-only sign-in. Set a random secret of at least 32 characters in `JWT_SECRET` for each deployed environment. The root requirements file is for this lightweight demo. Use `apps/api/requirements.txt` for local development.
+Use a private random `JWT_SECRET` in every environment. For production, configure the Neon `DATABASE_URL`, `MAIN_USERNAME` and a bcrypt `MAIN_PASSWORD_HASH` in Vercel. Personal sign-in stays unavailable without persistent storage and credentials. Never put secrets in frontend variables. Production uses the root Python requirements. Scanned image OCR requires the full local Python dependencies.
 
-Each signed-in visitor edits a temporary copy of the sample data. Edits can reset on cold starts, instance changes or cache eviction. No personal accounts or statement uploads are available on the portfolio deployment. The full app requires separate persistent infrastructure and the settings described in `docs/deployment.md`.
+The GitHub workflow runs the production web build, API tests and a browser walkthrough on pushes and pull requests.

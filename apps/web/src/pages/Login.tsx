@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -22,10 +22,11 @@ export default function Login(){
   const [loading,setLoading]=useState(false);
   const client=useQueryClient();
   const nav=useNavigate();
-  async function doLogin(u=username,p=password){
+  const availability=useQuery({queryKey:['availability'],queryFn:api.availability,retry:1});
+  async function doLogin(guest=false){
     setLoading(true); setError('');
-    try{ const res=await api.login(u,p); client.clear(); client.setQueryData(['me'],res.user); tokenStore.set(); nav('/'); }
-    catch(e){ setError('Login failed. Check API URL, username, and password.'); }
+    try{ const res=await (guest ? api.guest() : api.login(username.trim(),password)); client.clear(); client.setQueryData(['me'],res.user); tokenStore.set(); nav('/',{replace:true}); }
+    catch(e){ setError(guest?'Guest access failed. Please try again.':'Could not sign in. Check your username and password.'); }
     finally{ setLoading(false); }
   }
   return <main className="relative min-h-screen overflow-hidden bg-ink text-white">
@@ -47,16 +48,18 @@ export default function Login(){
       <section className="flex items-center justify-center py-8">
         <motion.div initial={{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} transition={{delay:.1}} className="w-full max-w-xl">
           <div className="glass card relative overflow-hidden p-5 shadow-glow">
-            {import.meta.env.VITE_DEMO_ONLY==='true' ? <div className="grid gap-4">
-              <h2 className="text-2xl font-black">Explore Rupee Lens</h2>
-              <p className="text-white/70">Compare two months of sample spending and try editing a budget. Changes are temporary. Use fictional details only.</p>
-              <Button disabled={loading} onClick={()=>doLogin('demo','demo123')}>{loading?'Opening demo?':'Explore demo dashboard'} <ArrowRight size={16}/></Button>
-              {error && <p role="alert">Could not open the demo. Please retry.</p>}
-            </div> : <>
-            <div className="absolute right-4 top-4 rounded-full border border-emeraldx/30 bg-emeraldx/10 px-3 py-1 text-xs font-bold text-emeraldx">JWT protected</div>
-            <div className="mb-6 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-md bg-white/10"><Fingerprint className="text-emeraldx"/></div><div><h2 className="text-2xl font-black">Open your money cockpit</h2><p className="text-sm text-white/45">Main account uses `.env`; demo uses sample-only data.</p></div></div>
-            <div className="grid gap-3"><Input placeholder="Username" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)}/><Input placeholder="Password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==='Enter') doLogin()}}/>{error && <p className="rounded-md border border-saffronx/25 bg-saffronx/10 px-3 py-2 text-sm text-saffronx">{error}</p>}<Button disabled={loading} onClick={()=>doLogin()}><LockKeyhole size={17}/> Login securely <ArrowRight size={16}/></Button><GhostButton disabled={loading} onClick={()=>doLogin('demo','demo123')}><Sparkles size={17}/> Explore demo dashboard</GhostButton></div>
-            </>}
+            <h2 className="text-2xl font-black">Sign in to Rupee Lens</h2>
+            <p className="mb-5 mt-2 text-sm text-white/65">Access your personal transactions, budgets and reports.</p>
+            {availability.data?.personal ? <form className="grid gap-3" onSubmit={e=>{e.preventDefault();doLogin()}}>
+              <label>Username<Input required className="mt-1" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)}/></label>
+              <label>Password<Input required className="mt-1" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
+              <Button disabled={loading} type="submit"><LockKeyhole size={17}/> Sign in</Button>
+            </form> : <p className="text-saffronx" role="status">{availability.isLoading?'Checking availability...':'Personal sign-in is temporarily unavailable.'}</p>}
+            <div className="mt-6 grid gap-3 border-t border-white/10 pt-5">
+              <GhostButton disabled={loading} onClick={()=>doLogin(true)}><Sparkles size={17}/> Continue as guest <ArrowRight size={16}/></GhostButton>
+              <p className="text-sm leading-6 text-white/65">Explore sample data, edit budgets and try imports. Guest changes can reset at any time. Use fictional data only.</p>
+            </div>
+            {error && <p className="mt-3 text-saffronx" role="alert">{error}</p>}
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">{insightCards.map((item,i)=>{const Icon=item.icon; return <motion.div key={item.label} initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:.22+i*.06}} className="glass card p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-xs uppercase text-white/38">{item.label}</p><div className="mt-2 text-2xl font-black">{item.value}</div><p className="mt-1 text-xs text-white/45">{item.detail}</p></div><div className="rounded-md bg-emeraldx/12 p-2 text-emeraldx"><Icon size={18}/></div></div></motion.div>})}</div>
           <div className="mt-4 grid grid-cols-3 gap-3 text-xs text-white/48"><div className="rounded-md border border-white/10 bg-white/5 p-3"><WalletCards size={16} className="mb-2 text-emeraldx"/>Cards tracked separately</div><div className="rounded-md border border-white/10 bg-white/5 p-3"><Banknote size={16} className="mb-2 text-saffronx"/>Transfers excluded</div><div className="rounded-md border border-white/10 bg-white/5 p-3"><Gauge size={16} className="mb-2 text-sky-300"/>Awareness score</div></div>

@@ -22,6 +22,6 @@ def get_current_user(request: Request, creds: HTTPAuthorizationCredentials | Non
         user = db.get(User, int(payload['sub']))
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid token') from exc
-    if not user:
+    if not user or user.account_type != payload.get('account_type') or user.username != payload.get('username'):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid token')
     return user

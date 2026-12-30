@@ -8,3 +8,8 @@ rapidfuzz==3.11.0
 bcrypt==4.2.1
 PyJWT==2.10.1
 reportlab==4.2.5
+psycopg[binary]==3.2.3
+pandas==2.2.3
+numpy==2.2.6
+openpyxl==3.1.5
+pdfplumber==0.11.5

@@ -39,6 +39,9 @@ def ensure_users(db: Session):
         main.password_hash = _desired_hash(main.password_hash, settings.main_password, settings.main_password_hash, 'change-me-now')
         main.role = 'owner'
         main.account_type = 'main'
+    if settings.is_production:
+        db.commit()
+        return
     demo = db.query(User).filter(User.username == settings.demo_username).first()
     if not demo:
         demo = User(username=settings.demo_username, password_hash=_desired_hash(None, settings.demo_password, settings.demo_password_hash, 'demo123'), role='demo', account_type='demo')

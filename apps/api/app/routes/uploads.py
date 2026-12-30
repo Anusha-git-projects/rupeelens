@@ -12,6 +12,9 @@ router = APIRouter(prefix='/uploads', tags=['uploads'])
 @router.post('')
 def upload(source_type: str = Form(...), account_id: int | None = Form(None), files: list[UploadFile] = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if user.account_type == 'demo': raise HTTPException(403, 'Demo uploads are disabled')
+    if user.account_type == 'guest':
+        if len(files) > 3 or sum(file.size or 0 for file in files) > 2_000_000:
+            raise HTTPException(413, 'Guest uploads support up to three files and 2 MB total')
     from ..parsers import parser_for
     settings = get_settings(); batches = []
     account = db.query(Account).filter(Account.id == account_id, Account.user_id == user.id).first() if account_id else None

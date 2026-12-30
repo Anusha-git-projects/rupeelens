@@ -24,6 +24,11 @@ def _set_session_cookie(response: Response, token: str) -> None:
 
 @router.post('/login', response_model=TokenResponse)
 def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)):
+    settings = get_settings()
+    if settings.app_env == 'guest-only':
+        raise HTTPException(503, 'Personal sign-in requires a connected private database.')
+    if settings.is_production and payload.username != settings.main_username:
+        raise HTTPException(401, 'Invalid credentials')
     user = db.query(User).filter(User.username == payload.username).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail='Invalid credentials')
@@ -40,3 +45,14 @@ def logout(response: Response):
 @router.get('/me')
 def me(user: User = Depends(get_current_user)):
     return {'id': user.id, 'username': user.username, 'role': user.role, 'account_type': user.account_type}
+
+@router.post('/guest', response_model=TokenResponse)
+def start_guest(response: Response):
+    token = create_access_token(1, 'Guest', 'guest', 'guest')
+    _set_session_cookie(response, token)
+    return {'access_token': token, 'user': {'id': 1, 'username': 'Guest', 'role': 'guest', 'account_type': 'guest'}}
+
+
+@router.get('/availability')
+def availability():
+    return {'personal': get_settings().app_env != 'guest-only'}
