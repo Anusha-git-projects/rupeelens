@@ -11,6 +11,10 @@ settings.validate_runtime()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.is_production:
+        # The Vercel build initializes the private database before promotion.
+        yield
+        return
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try: ensure_users(db)

@@ -18,10 +18,3 @@ else:
                       DATABASE_URL='sqlite:///' + tempfile.mkdtemp() + '/empty.db')
 
 from app.main import app
-from app.database import Base, SessionLocal, engine
-from app.seed import ensure_users
-
-# Vercel may skip ASGI lifespan events.
-Base.metadata.create_all(engine)
-with SessionLocal() as db:
-    ensure_users(db)

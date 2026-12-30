@@ -8,13 +8,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 def verify():
     from fastapi.testclient import TestClient
     from api.index import app
-    from app.database import SessionLocal
+    from app.database import Base, engine, SessionLocal
+    from app.seed import ensure_users
     from app.models import User
     from app.config import get_settings
 
     settings = get_settings()
     assert settings.is_production
+    Base.metadata.create_all(engine)
     with SessionLocal() as db:
+        ensure_users(db)
         account = db.query(User).filter_by(username=settings.main_username, account_type='main').one()
         assert account.password_hash == os.environ['MAIN_PASSWORD_HASH']
         assert len(account.password_hash) == 60
