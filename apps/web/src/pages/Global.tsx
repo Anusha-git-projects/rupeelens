@@ -12,16 +12,16 @@ function Heading({title,detail}:{title:string;detail:string}){
   return <header className="mb-6">
     <p className="mb-2 text-sm font-semibold text-emeraldx">{country.name} / {country.currency}</p>
     <h1 className="text-3xl font-bold">{title}</h1>
-    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">{detail}</p>
+    <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{detail}</p>
   </header>;
 }
 function Field({label,value,set,placeholder}:{label:string;value:string;set:(s:string)=>void;placeholder?:string}){
-  return <label className="grid gap-2 text-sm text-white/80">{label}
+  return <label className="grid gap-2 text-sm text-slate-600">{label}
     <Input type="number" lang={country.locale} inputMode="decimal" min="0" step="any" value={value} placeholder={placeholder} onChange={e=>set(e.target.value)}/>
   </label>;
 }
 function Result({label,value}:{label:string;value:string}){
-  return <div className="flex flex-wrap justify-between gap-2 border-b border-white/10 py-3 text-sm"><span className="text-white/70">{label}</span><strong>{value}</strong></div>;
+  return <div className="flex flex-wrap justify-between gap-2 border-b border-slate-200 py-3 text-sm"><span className="text-slate-600">{label}</span><strong>{value}</strong></div>;
 }
 function Source({href,label}:{href:string;label:string}){
   return <a className="inline-flex items-center gap-1 text-sm text-emeraldx hover:underline" href={href} rel="noreferrer" target="_blank">{label}<ExternalLink size={13}/></a>;
@@ -41,7 +41,7 @@ export function Taxes(){
     <div className="grid gap-5 md:grid-cols-2">
       <Card className="space-y-5">
         <h2 className="text-lg font-bold">{rule?.year??'Custom effective rate'}</h2>
-        <p className="text-sm leading-6 text-white/70">{rule?.note??'No verified schedule is built in for this country. Use the average effective rate from a local assessment for a planning scenario. A top marginal rate will overstate the result.'}</p>
+        <p className="text-sm leading-6 text-slate-600">{rule?.note??'No verified schedule is built in for this country. Use the average effective rate from a local assessment for a planning scenario. A top marginal rate will overstate the result.'}</p>
         {code==='IN' && <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={salary} onChange={e=>{setSalary(e.target.checked);setAmount('')}}/>
           Salary only, before the ₹75,000 standard deduction
@@ -53,7 +53,7 @@ export function Taxes(){
           <div className="mt-4 grid gap-3">
             <Field label="Additional annual tax or charges" value={extra} set={setExtra} placeholder="0"/>
             <Field label="Non-refundable credits against estimated tax" value={credits} set={setCredits} placeholder="0"/>
-            <p className="text-xs text-white/70">Use amounts in {country.currency}. Only add items outside this schedule.</p>
+            <p className="text-xs text-slate-600">Use amounts in {country.currency}. Only add items outside this schedule.</p>
           </div>
         </details>
         {rule?.bands && <details><summary className="cursor-pointer text-sm text-emeraldx">View marginal rates</summary>
@@ -62,15 +62,15 @@ export function Taxes(){
         <Source href={rule?.url??eures(country.name)} label={rule?'Tax schedule source':'Country guide and tax contacts'}/>
       </Card>
       <Card aria-live="polite">
-        <p className="text-sm text-white/65">Estimated annual tax and adjustments</p>
-        {result===null?<p className="mt-4 text-white/70">{amount===''?'Enter income to calculate.':code==='IN'&&income>5000000?'Above the supported limit. Use the official calculator for surcharge and relief.':'Check that income and adjustments are non-negative.'}</p>:<>
+        <p className="text-sm text-slate-600">Estimated annual tax and adjustments</p>
+        {result===null?<p className="mt-4 text-slate-600">{amount===''?'Enter income to calculate.':code==='IN'&&income>5000000?'Above the supported limit. Use the official calculator for surcharge and relief.':'Check that income and adjustments are non-negative.'}</p>:<>
           <h2 className="my-4 break-words text-3xl font-bold text-emeraldx">{money(result)}</h2>
           {(extra||credits)&&<Result label="Before your adjustments" value={money(base??0)}/>}
           <Result label="Average tax per month"  value={money(result/12)}/>
           <Result label="Rate on taxable income" value={(income?100*result/income:0).toFixed(2)+'%'}/>
           <Result label="Taxable income less tax" value={money(income-result)}/>
         </>}
-        <p className="my-5 text-sm leading-6 text-white/65">This is a planning estimate. Actual take-home pay depends on gross salary, contributions, credits and local taxes.</p>
+        <p className="my-5 text-sm leading-6 text-slate-600">This is a planning estimate. Actual take-home pay depends on gross salary, contributions, credits and local taxes.</p>
         <Link className="text-emeraldx" to="/move">Check payroll steps</Link>
       </Card>
     </div>
@@ -107,7 +107,7 @@ export function Transfer(){
         </div>
         <Field label={'Total paid ('+from+')'} value={amount} set={setAmount}/>
         {from!==to && <>
-          <p className="text-sm text-white/70">{Number.isFinite(reference)&&data?'ECB · '+localDate(data.date)+' · 1 '+from+' = '+reference.toPrecision(7)+' '+to:isLoading?'Checking ECB rates…':'ECB rate unavailable. Enter a reference rate below.'}</p>
+          <p className="text-sm text-slate-600">{Number.isFinite(reference)&&data?'ECB · '+localDate(data.date)+' · 1 '+from+' = '+reference.toPrecision(7)+' '+to:isLoading?'Checking ECB rates…':'ECB rate unavailable. Enter a reference rate below.'}</p>
           <Field label={'Reference rate ('+to+' per '+from+')'} value={manual} set={setManual} placeholder={Number.isFinite(reference)?String(+reference.toPrecision(9)):'Required'}/>
           <Field label={'Provider rate ('+to+' per '+from+')'} value={offer} set={setOffer} placeholder="Defaults to reference rate"/>
         </>}
@@ -118,7 +118,7 @@ export function Transfer(){
         <Field label={'Receiving fees ('+to+')'} value={recipient} set={setRecipient} placeholder="0"/>
       </Card>
       <Card aria-live="polite">
-        <p className="text-sm text-white/65">Recipient gets</p>
+        <p className="text-sm text-slate-600">Recipient gets</p>
         {q?<><h2 className="my-4 break-words text-3xl font-bold text-emeraldx">{money(q.received,to)}</h2>
           <Result label="Sending fees" value={money(q.fee,from)}/>
           <Result label="Exchange margin" value={q.margin.toFixed(3)+'%'}/>
@@ -127,7 +127,7 @@ export function Transfer(){
           <Result label="Total cost vs reference" value={money(q.cost,from)}/>
           <Result label="Rate on taxable income" value={q.effective.toPrecision(7)+' '+to+' / '+from}/>
         </>:<p className="mt-4">{!amount?'Enter an amount to begin.':'Use positive rates and check that fees fit within the transfer.'}</p>}
-        <p className="my-5 text-sm leading-6 text-white/65">Sender fees come out before conversion. Receiving fees come out afterward. Negative margins mean a better rate than the reference. Check the publication date and add any applicable taxes or intermediary charges to the fees.</p>
+        <p className="my-5 text-sm leading-6 text-slate-600">Sender fees come out before conversion. Receiving fees come out afterward. Negative margins mean a better rate than the reference. Check the publication date and add any applicable taxes or intermediary charges to the fees.</p>
         <Source href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" label="ECB reference rates"/>
       </Card>
     </div>
@@ -155,17 +155,17 @@ export function MovingGuide(){
     <Heading title={'Moving to '+country.name} detail="Use this checklist for study or work. Requirements vary with nationality, permit, city and length of stay. Confirm which steps are mandatory with local authorities. Progress stays in this browser tab."/>
     <Card>
       <div className="mb-4 flex justify-between"><h2 className="font-bold">Arrival checklist</h2><span className="text-emeraldx">{checked.length} of {tasks.length}</span></div>
-      {tasks.map(([title,body])=><label className="flex cursor-pointer gap-4 border-t border-white/10 py-4" key={title}>
+      {tasks.map(([title,body])=><label className="flex cursor-pointer gap-4 border-t border-slate-200 py-4" key={title}>
         <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-emeraldx" checked={checked.includes(title)} onChange={e=>{
           const next=e.target.checked?[...checked,title]:checked.filter(t=>t!==title);
           update(next);sessionStorage.setItem(key,JSON.stringify(next));
         }}/>
-        <span><strong>{title}</strong><span className="mt-1 block text-sm leading-6 text-white/70">{body}</span></span>
+        <span><strong>{title}</strong><span className="mt-1 block text-sm leading-6 text-slate-600">{body}</span></span>
       </label>)}
     </Card>
     <Card className="mt-5">
       <h2 className="font-bold">Cash needed before your first salary</h2>
-      <p className="my-3 text-sm text-white/70">Use your actual quote in {country.currency}. Include refundable deposits because they tie up cash.</p>
+      <p className="my-3 text-sm text-slate-600">Use your actual quote in {country.currency}. Include refundable deposits because they tie up cash.</p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Advance rent" value={rentAmount} set={setRent}/>
         <Field label="Deposit or bond" value={deposit} set={setDeposit}/>

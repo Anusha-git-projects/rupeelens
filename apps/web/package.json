@@ -9,6 +9,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
     "@hookform/resolvers": "latest",
     "@tanstack/react-query": "latest",
     "@vitejs/plugin-react": "latest",

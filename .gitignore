@@ -15,3 +15,4 @@ uploads/
 
 /output/rupee-lens/
 .env*
+/output/playwright/
