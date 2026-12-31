@@ -1,1 +1,23 @@
-export default { content: ['./index.html','./src/**/*.{ts,tsx}'], theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans Variable','ui-sans-serif','system-ui'], display: ['Satoshi','Plus Jakarta Sans Variable','ui-sans-serif'] }, colors: { ink: '#07110f', emeraldx: '#006d62', saffronx: '#a74c08', glass: 'rgba(255,255,255,0.08)' }, boxShadow: { glow: '0 0 80px rgba(89,243,195,.18)' } } }, plugins: [] };
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      fontFamily: { sans: ['DM Sans Variable', 'ui-sans-serif', 'system-ui'] },
+      colors: {
+        ink: '#30243a',
+        accent: '#694477',
+        amberx: '#8a4e17',
+        plum: { 900: '#503157' },
+        slate: {
+          50: '#faf6f3',
+          100: '#f1eae7',
+          200: '#e7dcd9',
+          500: '#746776',
+          600: '#65566c',
+          900: '#30243a',
+        },
+      },
+    },
+  },
+  plugins: [],
+};

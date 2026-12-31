@@ -1,6 +1,10 @@
 # RupeeLens
 
-RupeeLens is a personal finance intelligence dashboard for Indian users. It normalizes credit card, UPI, bank, and manual spends; excludes transfers and card payments from real spend; learns merchant rules from corrections; and presents spend awareness in a premium fintech UI.
+RupeeLens is a personal finance dashboard for everyday spending and planning a move abroad. It brings card, UPI, bank and manually entered transactions into one ledger, separates transfers and card payments from spending, and lets users apply merchant rules to future imports.
+
+This portfolio edition credits [Mrityunjay Sahoo's original RupeeLens](https://github.com/mrisahoo1/rupeelens). It presents the app's student use cases through Anusha Gahukar's redesign and browser walkthrough.
+
+[Portfolio case study and six screenshots](portfolio/README.md)
 
 ## Local Setup
 
@@ -45,7 +49,7 @@ python apps/api/smoke.py
 
 ## Vercel
 
-Use a private random `JWT_SECRET` in every environment. For production, configure the Neon `DATABASE_URL`, `MAIN_USERNAME` and a bcrypt `MAIN_PASSWORD_HASH` in Vercel. Personal sign-in stays unavailable without persistent storage and credentials. Never put secrets in frontend variables. Production uses the root Python requirements. Scanned image OCR requires the full local Python dependencies.
+Set a private random `JWT_SECRET` for each deployed environment. Vercel can run a public guest-only demo with this setting. To enable persistent personal sign-in on Vercel, configure the Neon `DATABASE_URL`, `MAIN_USERNAME` and a bcrypt `MAIN_PASSWORD_HASH` in Vercel. Personal sign-in stays unavailable without persistent storage and credentials. Never put secrets in frontend variables. Production uses the root Python requirements. Scanned image OCR requires the full local Python dependencies.
 
 The GitHub workflow runs the production web build, API tests and a browser walkthrough on pushes and pull requests.
 

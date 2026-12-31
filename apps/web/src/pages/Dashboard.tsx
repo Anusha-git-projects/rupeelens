@@ -7,7 +7,7 @@ import { api } from '../api';
 import { rupee } from '../lib';
 import { Card, Input } from '../components/ui';
 
-const colors=['#078578','#f39a64','#8580cf','#5aa4ca','#d95d88','#a0aeae'];
+const colors=['#815292','#d28755','#5e7fb1','#598c80','#be668c','#b6a5ad'];
 
 function Categories({values}:{values:Record<string,number>}){
   const [expanded,setExpanded]=useState(false);
@@ -30,7 +30,7 @@ function Categories({values}:{values:Record<string,number>}){
         <i className="h-2.5 w-2.5 rounded-full" style={{background:colors[Math.min(i,5)]}}/>
         <span>{name}</span><strong className="ml-auto">{rupee(value)}</strong>
       </div>)}
-    {rows.length>5&&<button className="mt-3 text-sm font-semibold text-emeraldx" onClick={()=>setExpanded(!expanded)}>{expanded?'Show less':'See all '+rows.length+' categories'}</button>}
+    {rows.length>5&&<button className="mt-3 text-sm font-semibold text-accent" onClick={()=>setExpanded(!expanded)}>{expanded?'Show less':'See all '+rows.length+' categories'}</button>}
   </Card>
 }
 
@@ -49,7 +49,7 @@ function Spending({s,month}:{s:any;month:string}){
     <div className="mt-7 flex justify-between text-xs"><span>Daily purchases</span><span>{active?localDate(active)+' · '+rupee(s.daily[active]):'Before refunds'}</span></div>
     <div className="bars" onMouseLeave={()=>show('')}>
       {days.map((d,i)=><button key={d} aria-label={localDate(d)+' '+rupee(s.daily[d])} onFocus={()=>show(d)} onMouseEnter={()=>show(d)} onBlur={()=>show('')} onClick={()=>show(d)}>
-        <i style={{height:Math.max(3,100*(s.daily[d]||0)/max)+'%',background:active===d?'#ffb378':s.daily[d]?'#8feaca':'#ffffff44'}}/>
+        <i style={{height:Math.max(3,100*(s.daily[d]||0)/max)+'%',background:active===d?'#f4c681':s.daily[d]?'#d7b2e3':'#ffffff44'}}/>
         <span>{i===0||i===days.length-1||[7,14,21].includes(i+1)?i+1:''}</span>
       </button>)}
     </div>
@@ -88,15 +88,15 @@ export default function Dashboard(){
           <div className="tile"><Wallet size={21}/></div>
           <div className="flex-1"><strong>{s.budget_limit>0?rupee(Math.abs(s.budget_limit-s.total_spend))+(s.total_spend>s.budget_limit?' over budget':' left'):'Set a monthly budget'}</strong>
             {s.budget_limit>0&&<><p className="text-xs text-slate-600">Monthly limit {rupee(s.budget_limit)}</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={'h-full '+(s.total_spend>s.budget_limit?'bg-rose-500':'bg-emeraldx')} style={{width:Math.max(0,Math.min(100,s.budget_progress))+'%'}}/></div></>}
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={'h-full '+(s.total_spend>s.budget_limit?'bg-rose-500':'bg-accent')} style={{width:Math.max(0,Math.min(100,s.budget_progress))+'%'}}/></div></>}
           </div><ArrowUpRight size={18}/>
         </Link>
         <Card>
-          <div className="mb-3 flex items-center justify-between"><h2>Recent activity</h2><Link className="text-sm font-semibold text-emeraldx" to="/transactions">View all</Link></div>
+          <div className="mb-3 flex items-center justify-between"><h2>Recent activity</h2><Link className="text-sm font-semibold text-accent" to="/transactions">View all</Link></div>
           {tx.isError?<p>Could not load activity.</p>:tx.data?.slice(0,4).map(t=><div key={t.id} className="flex items-center gap-3 border-t border-slate-100 py-3 text-sm">
             <ReceiptText size={18} className="shrink-0 text-slate-500"/>
             <div className="min-w-0 flex-1"><p className="truncate font-semibold">{t.merchant_normalized||t.description_raw}</p><span className="text-xs text-slate-600">{localDate(t.transaction_date)} · {t.category}</span></div>
-            <strong className={t.direction==='credit'?'text-emeraldx':''}>{t.direction==='credit'?'+':'−'}{rupee(t.amount)}</strong>
+            <strong className={t.direction==='credit'?'text-accent':''}>{t.direction==='credit'?'+':'−'}{rupee(t.amount)}</strong>
           </div>)}
         </Card>
       </div>
@@ -106,6 +106,6 @@ export default function Dashboard(){
       </div>
     </div>}
     <div className="grid gap-3 sm:grid-cols-3">{tools.map(([label,path,Icon])=>
-      <Link key={path} to={path} className="panel flex items-center gap-3 text-sm font-semibold"><Icon size={19} className="text-emeraldx"/>{label}<ArrowUpRight className="ml-auto" size={16}/></Link>)}</div>
+      <Link key={path} to={path} className="panel flex items-center gap-3 text-sm font-semibold"><Icon size={19} className="text-accent"/>{label}<ArrowUpRight className="ml-auto" size={16}/></Link>)}</div>
   </div>
 }
