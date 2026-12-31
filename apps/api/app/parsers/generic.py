@@ -8,16 +8,16 @@ import pdfplumber
 from .base import BaseParser, ParsedTransaction
 from ..services.normalization import parse_amount, parse_date
 
-DATE_KEYS = ['date', 'transaction date', 'txn date', 'tran date', 'value date']
+DATE_KEYS = ['date','datum','buchungstag','fecha','data','päiväys', 'transaction date', 'txn date', 'tran date', 'value date']
 POSTING_DATE_KEYS = ['posting date', 'post date', 'settlement date', 'value date']
 DESC_KEYS = [
-    'description', 'narration', 'details', 'transaction details', 'transaction remarks',
+    'description', 'beschreibung', 'verwendungszweck', 'omschrijving', 'libellé', 'concepto', 'descrizione', 'narration', 'details', 'transaction details', 'transaction remarks',
     'remarks', 'particulars', 'activity', 'merchant', 'payee payer', 'payee/payer',
     'payee', 'payer'
 ]
 DEBIT_KEYS = ['debit', 'debit amount', 'withdrawal', 'withdrawal amt', 'withdrawal amount', 'paid out', 'money out', 'spent', 'dr']
 CREDIT_KEYS = ['credit', 'credit amount', 'deposit', 'deposit amt', 'deposit amount', 'paid in', 'money in', 'received', 'cr']
-AMOUNT_KEYS = ['amount', 'transaction amount', 'amount inr', 'amount (inr)', 'amount rs']
+AMOUNT_KEYS = ['amount','betrag','montant','bedrag','importe','importo','kwota', 'transaction amount', 'amount inr', 'amount (inr)', 'amount rs']
 REF_KEYS = ['reference', 'reference no', 'ref no', 'utr', 'utr no', 'transaction id', 'txn id', 'rrn', 'wallet txn id', 'cheque/ref no']
 DIRECTION_KEYS = ['type', 'txn type', 'transaction type', 'dr/cr', 'debit/credit', 'debit credit', 'cr/dr']
 
@@ -78,7 +78,10 @@ def _amount_with_direction(value):
 
 def _read_csv(path: str) -> pd.DataFrame:
     with open(path, newline='', encoding='utf-8-sig') as handle:
-        rows = list(csv.reader(handle))
+        first = handle.readline()
+        handle.seek(0)
+        delimiter = ';' if first.count(';') > first.count(',') else ','
+        rows = list(csv.reader(handle, delimiter=delimiter))
     if not rows:
         return pd.DataFrame()
     header = [cell.strip() for cell in rows[0]]
@@ -96,7 +99,7 @@ def _read_csv(path: str) -> pd.DataFrame:
             else:
                 repaired_rows.append(row[:len(repaired_header)])
         return pd.DataFrame(repaired_rows, columns=repaired_header)
-    return pd.read_csv(path, dtype=str, engine='python', encoding='utf-8-sig', on_bad_lines='skip')
+    return pd.read_csv(path, sep=delimiter, dtype=str, engine='python', encoding='utf-8-sig', on_bad_lines='skip')
 
 
 class DataFrameParser(BaseParser):

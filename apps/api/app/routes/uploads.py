@@ -1,3 +1,4 @@
+from fastapi import Request
 import os, shutil
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -10,9 +11,9 @@ from ..models import Account, ImportBatch, Transaction, User
 from ..services.imports import preview_rows, confirm_rows
 router = APIRouter(prefix='/uploads', tags=['uploads'])
 @router.post('')
-def upload(source_type: str = Form(...), account_id: int | None = Form(None), files: list[UploadFile] = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    if user.account_type == 'demo': raise HTTPException(403, 'Demo uploads are disabled')
-    if user.account_type == 'guest':
+def upload(request: Request, source_type: str = Form(...), account_id: int | None = Form(None), files: list[UploadFile] = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if request.state.owner_type == 'demo': raise HTTPException(403, 'Demo uploads are disabled')
+    if request.state.owner_type == 'guest':
         if len(files) > 3 or sum(file.size or 0 for file in files) > 2_000_000:
             raise HTTPException(413, 'Guest uploads support up to three files and 2 MB total')
     from ..parsers import parser_for

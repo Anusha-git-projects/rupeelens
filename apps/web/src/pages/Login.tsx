@@ -36,7 +36,7 @@ export default function Login(){
         <div className="mt-6 grid gap-4 border-t border-white/15 pt-5">
           <label className="flex items-center gap-3 text-sm">
             <input type="checkbox" className="h-4 w-4 accent-emeraldx" checked={samples} onChange={e=>setSamples(e.target.checked)}/>
-            Include sample data for May and June 2026
+            Include Indian sample data for May and June 2026
           </label>
           <GhostButton disabled={loading} onClick={()=>doLogin(true)}>Continue as guest <ArrowRight size={16}/></GhostButton>
           <p className="text-sm leading-5 text-white/65">Guest sessions are temporary. Only use fictional data.</p>

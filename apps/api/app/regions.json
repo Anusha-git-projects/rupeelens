@@ -1,0 +1,152 @@
+{
+  "IN": {
+    "name": "India",
+    "locale": "en-IN",
+    "currency": "INR"
+  },
+  "US": {
+    "name": "United States",
+    "locale": "en-US",
+    "currency": "USD"
+  },
+  "AU": {
+    "name": "Australia",
+    "locale": "en-AU",
+    "currency": "AUD"
+  },
+  "AT": {
+    "name": "Austria",
+    "locale": "de-AT",
+    "currency": "EUR"
+  },
+  "BE": {
+    "name": "Belgium",
+    "locale": "fr-BE",
+    "currency": "EUR"
+  },
+  "BG": {
+    "name": "Bulgaria",
+    "locale": "bg-BG",
+    "currency": "EUR"
+  },
+  "HR": {
+    "name": "Croatia",
+    "locale": "hr-HR",
+    "currency": "EUR"
+  },
+  "CY": {
+    "name": "Cyprus",
+    "locale": "el-CY",
+    "currency": "EUR"
+  },
+  "CZ": {
+    "name": "Czechia",
+    "locale": "cs-CZ",
+    "currency": "CZK"
+  },
+  "DK": {
+    "name": "Denmark",
+    "locale": "da-DK",
+    "currency": "DKK"
+  },
+  "EE": {
+    "name": "Estonia",
+    "locale": "et-EE",
+    "currency": "EUR"
+  },
+  "FI": {
+    "name": "Finland",
+    "locale": "fi-FI",
+    "currency": "EUR"
+  },
+  "FR": {
+    "name": "France",
+    "locale": "fr-FR",
+    "currency": "EUR"
+  },
+  "DE": {
+    "name": "Germany",
+    "locale": "de-DE",
+    "currency": "EUR"
+  },
+  "GR": {
+    "name": "Greece",
+    "locale": "el-GR",
+    "currency": "EUR"
+  },
+  "HU": {
+    "name": "Hungary",
+    "locale": "hu-HU",
+    "currency": "HUF"
+  },
+  "IE": {
+    "name": "Ireland",
+    "locale": "en-IE",
+    "currency": "EUR"
+  },
+  "IT": {
+    "name": "Italy",
+    "locale": "it-IT",
+    "currency": "EUR"
+  },
+  "LV": {
+    "name": "Latvia",
+    "locale": "lv-LV",
+    "currency": "EUR"
+  },
+  "LT": {
+    "name": "Lithuania",
+    "locale": "lt-LT",
+    "currency": "EUR"
+  },
+  "LU": {
+    "name": "Luxembourg",
+    "locale": "fr-LU",
+    "currency": "EUR"
+  },
+  "MT": {
+    "name": "Malta",
+    "locale": "en-MT",
+    "currency": "EUR"
+  },
+  "NL": {
+    "name": "Netherlands",
+    "locale": "nl-NL",
+    "currency": "EUR"
+  },
+  "PL": {
+    "name": "Poland",
+    "locale": "pl-PL",
+    "currency": "PLN"
+  },
+  "PT": {
+    "name": "Portugal",
+    "locale": "pt-PT",
+    "currency": "EUR"
+  },
+  "RO": {
+    "name": "Romania",
+    "locale": "ro-RO",
+    "currency": "RON"
+  },
+  "SK": {
+    "name": "Slovakia",
+    "locale": "sk-SK",
+    "currency": "EUR"
+  },
+  "SI": {
+    "name": "Slovenia",
+    "locale": "sl-SI",
+    "currency": "EUR"
+  },
+  "ES": {
+    "name": "Spain",
+    "locale": "es-ES",
+    "currency": "EUR"
+  },
+  "SE": {
+    "name": "Sweden",
+    "locale": "sv-SE",
+    "currency": "SEK"
+  }
+}

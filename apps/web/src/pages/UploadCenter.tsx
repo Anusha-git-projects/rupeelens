@@ -1,3 +1,4 @@
+import { code, country } from '../region';
 import { useOutletContext } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,13 +7,13 @@ import { api } from '../api';
 import { rupee } from '../lib';
 import { Badge, Button, Card, EmptyState, GhostButton, Input, PageTitle, Reveal, Select, Surface } from '../components/ui';
 
-const sources = ['Credit Card Statement PDF','Credit Card CSV/XLSX','UPI CSV/XLSX','Bank Statement','Manual Import Template'];
+const sources = ['Credit Card Statement PDF','Credit Card CSV/XLSX',...(code==='IN'?['UPI CSV/XLSX']:[]),'Bank Statement','Manual Import Template'];
 const steps = ['Upload','Parse','Review','Fix','Confirm'];
 
 export default function UploadCenter(){
   const [,setMonth]=useOutletContext<[string,(value:string)=>void]>();
   const qc=useQueryClient();
-  const [source,setSource]=useState('UPI CSV/XLSX');
+  const [source,setSource]=useState(code==='IN'?'UPI CSV/XLSX':'Bank Statement');
   const [account,setAccount]=useState('');
   const [files,setFiles]=useState<FileList|null>(null);
   const [expandedBatch,setExpandedBatch]=useState<number|null>(null);
@@ -26,10 +27,11 @@ export default function UploadCenter(){
 
   const guest=qc.getQueryData<{account_type:string}>(['me'])?.account_type==='guest';
   return <div className="space-y-7">
+    <p className="text-sm text-white/75">Import only {country.currency} amounts for {country.name}. Use ISO dates (YYYY-MM-DD) or {code==='US'?'MM/DD/YYYY':'DD/MM/YYYY'}. Files are not converted automatically.</p>
     {guest && <Card>
       <h2 className="font-bold text-saffronx">Try a sample import</h2>
       <p className="my-3 text-sm text-white/70">Use fictional statements only. Guest imports are temporary. Choose up to three files, 2 MB total.</p>
-      <a className="font-bold text-emeraldx" download="sample-spending.csv" href="data:text/csv;charset=utf-8,date,description,amount%0A2026-06-27,UPI%20ZOMATO,320%0A2026-06-28,BLINKIT,890">Download sample CSV</a>
+      <a className="font-bold text-emeraldx" download="sample-spending.csv" href="data:text/csv;charset=utf-8,date,description,amount%0A2026-06-27,Cafe,32%0A2026-06-28,Groceries,89">Download sample CSV</a>
     </Card>}
     <PageTitle eyebrow="Upload Center" title="Import statements with a review gate." description="RupeeLens treats every upload as sensitive financial data. Files are parsed into preview batches first, then you confirm only the rows that make sense." action={<Badge tone="good">Upload → Parse → Review → Fix → Confirm</Badge>} />
 
@@ -39,6 +41,6 @@ export default function UploadCenter(){
 
     <div className="grid gap-4">{uploads.data?.map((batch:any,idx:number)=><Reveal key={batch.id} delay={idx*.03}><Card className="overflow-hidden p-0"><div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 p-5 sm:p-6"><div className="flex min-w-0 gap-4"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-md border border-white/10 bg-white/8 text-emeraldx"><FileSpreadsheet/></div><div className="min-w-0"><div className="truncate text-lg font-black">{batch.source_file_name}</div><div className="mt-1 text-sm text-white/45">{batch.source_type} · {batch.parsed_rows?.length || 0} parsed rows · {batch.errors?.length || 0} errors</div><div className="mt-3 flex flex-wrap gap-2"><Badge tone={batch.status==='imported'?'good':'warn'}>{batch.status}</Badge><Badge>{batch.created_at?.slice?.(0,10) || 'preview batch'}</Badge></div></div></div><div className="flex gap-2">{batch.status==='preview' && batch.parsed_rows?.length>0 && <Button onClick={()=>confirm.mutate(batch.id)} disabled={confirm.isPending}><CheckCircle2 size={17}/> Confirm import</Button>}<GhostButton onClick={()=>setExpandedBatch(expandedBatch===batch.id?null:batch.id)}><ListChecks size={16}/> {expandedBatch===batch.id?'Close review':'Review'}</GhostButton></div></div>{batch.errors?.length > 0 && <div className="border-b border-saffronx/20 bg-saffronx/8 px-6 py-3 text-sm text-saffronx"><AlertTriangle className="mr-2 inline" size={16}/>{batch.errors[0]}</div>}{expandedBatch===batch.id && batch.parsed_rows?.length>0 && <div className="table-scroll overflow-auto"><table className="w-full min-w-[840px] text-left text-sm"><thead className="bg-white/5 text-xs font-black uppercase text-white/42"><tr><th className="px-5 py-3">Date</th><th>Merchant</th><th>Category</th><th>Amount</th><th>Status</th><th>Confidence</th></tr></thead><tbody>{batch.parsed_rows?.map((r:any,i:number)=><tr key={i} className="border-t border-white/8 transition hover:bg-white/5"><td className="px-5 py-3 text-white/58">{r.transaction_date}</td><td><div className="font-black">{r.merchant_normalized}</div><div className="max-w-sm truncate text-xs text-white/36">{r.description_raw}</div></td><td>{r.category}</td><td className="font-black">{rupee(r.amount)}</td><td>{r.is_excluded_from_spend?<Badge>Excluded</Badge>:<Badge tone="good">Spend</Badge>}</td><td>{Math.round((r.confidence_score||0)*100)}%</td></tr>)}</tbody></table></div>}</Card></Reveal>)}</div>
 
-    {!uploads.data?.length && <EmptyState icon={<UploadCloud/>} title="No import batches yet" body="Start with a UPI export, credit card CSV, or bank statement. RupeeLens will parse rows into a reviewable batch before changing your data." />}
+    {!uploads.data?.length && <EmptyState icon={<UploadCloud/>} title="No import batches yet" body="Start with a credit card CSV or bank statement. RupeeLens will parse rows into a reviewable batch before changing your data." />}
   </div>
 }

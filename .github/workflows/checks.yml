@@ -21,6 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci && npm run build
+      - run: node --experimental-strip-types apps/web/finance.test.mjs
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python apps/api/smoke.py

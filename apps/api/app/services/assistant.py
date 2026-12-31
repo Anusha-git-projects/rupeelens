@@ -1,3 +1,4 @@
+from ..regional import money, region
 import json
 import urllib.error
 import urllib.request
@@ -9,7 +10,7 @@ from .analytics import summary, build_insights, month_transactions
 
 
 def _compact_money(value: float) -> str:
-    return f'₹{value:,.0f}'
+    return money(value)
 
 
 def _context(db: Session, user_id: int, month: str) -> dict:
@@ -49,7 +50,7 @@ def deterministic_answer(context: dict, question: str) -> dict:
         elif context['budget_progress'] >= 100:
             answer = f"You are over the monthly budget line at {context['budget_progress']}%. Freeze discretionary categories and review {context['top_category']} first."
         elif context['budget_progress'] >= 80:
-            answer = f"You have used {context['budget_progress']}% of budget. Keep an eye on {context['top_category']} and avoid small impulse UPI spends for the rest of the month."
+            answer = f"You have used {context['budget_progress']}% of budget. Keep an eye on {context['top_category']} and review discretionary purchases for the rest of the month."
         else:
             answer = f"Budget health looks manageable at {context['budget_progress']}% used. The next lever is {context['top_category']}, not transfers or card payments."
     elif 'upi' in q:
@@ -59,7 +60,7 @@ def deterministic_answer(context: dict, question: str) -> dict:
         merchants = ', '.join([f"{name} ({_compact_money(value)})" for name, value in context['top_merchants'][:3]]) or 'no merchants yet'
         answer = f"Your biggest merchant signals are {merchants}. This is based only on included spend, so card payments and transfers are not inflating it."
     else:
-        answer = f"For {context['month']}, actual spend is {_compact_money(context['total_spend'])}. {context['top_category']} is the lead category and {context['top_merchant']} is the lead merchant. Ask about budget, UPI, merchants, or categories for a sharper answer."
+        answer = f"For {context['month']}, actual spend is {_compact_money(context['total_spend'])}. {context['top_category']} is the lead category and {context['top_merchant']} is the lead merchant. Ask about budget, merchants, or categories for a sharper answer."
     return {'answer': answer, 'cards': cards, 'mode': 'deterministic', 'context': context}
 
 

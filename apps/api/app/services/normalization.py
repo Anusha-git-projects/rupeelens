@@ -1,3 +1,4 @@
+from ..regional import region
 import hashlib, re
 from datetime import date
 from dateutil import parser as date_parser
@@ -34,11 +35,18 @@ ALIASES = {
 def parse_date(value) -> date:
     if isinstance(value, date):
         return value
-    return date_parser.parse(str(value), dayfirst=True, fuzzy=True).date()
+    text = str(value).strip()
+    if re.match(r'^\d{4}-\d{2}-\d{2}', text):
+        return date.fromisoformat(text[:10])
+    return date_parser.parse(text, dayfirst=region.get() != 'US', fuzzy=True).date()
 
 
 def parse_amount(value) -> float:
-    text = str(value or '0').replace(',', '').replace('₹', '').replace('INR', '').replace('Rs.', '').replace('Rs', '').strip()
+    text = str(value or '0').strip()
+    if region.get() not in {'IN','AU','US','IE','MT','CY'} and ',' in text:
+        if text.rfind(',') > text.rfind('.'):
+            text = text.replace('.', '').replace(',', '.')
+    text = text.replace(',', '').replace('₹', '').replace('INR', '').replace('Rs.', '').replace('Rs', '').strip()
     if text.lower() in {'', 'nan', 'none', 'null', '-'}:
         return 0.0
     neg = text.startswith('(') and text.endswith(')')

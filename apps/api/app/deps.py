@@ -1,3 +1,4 @@
+from .regional import workspace
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -24,4 +25,7 @@ def get_current_user(request: Request, creds: HTTPAuthorizationCredentials | Non
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid token') from exc
     if not user or user.account_type != payload.get('account_type') or user.username != payload.get('username'):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid token')
-    return user
+    if request.url.path.startswith('/api/auth/'):
+        return user
+    request.state.owner_type = user.account_type
+    return workspace(db, user)

@@ -1,3 +1,4 @@
+from ..regional import money, region
 from fastapi import HTTPException
 from collections import defaultdict
 from datetime import datetime
@@ -36,7 +37,7 @@ def _refunds(txs):
 
 
 def _money(value) -> str:
-    return f'₹{value:,.0f}'
+    return money(value)
 
 
 def _confidence_label(confidence: float) -> str:
@@ -115,7 +116,8 @@ def build_insights(db: Session, user_id: int, month: str) -> list[dict]:
     budgets = _budget_lookup(db, user_id, month)
 
     insights.extend(_category_spike(current_by_cat, prev_by_cat, month))
-    insights.extend(_small_upi_impulse(current_debits))
+    if region.get() == 'IN':
+        insights.extend(_small_upi_impulse(current_debits))
     insights.extend(_recurring_subscriptions(current_debits))
     insights.extend(_weekend_spending(current_debits))
     insights.extend(_merchant_concentration(current_by_merchant, sum(t.amount for t in current_debits)))
@@ -188,7 +190,7 @@ def _merchant_concentration(by_merchant, debit_total):
         return []
     merchant, amount = max(by_merchant.items(), key=lambda item: item[1])
     share = amount / debit_total
-    if amount < 5000 or share < 0.25:
+    if amount < (5000 if region.get() == "IN" else 0) or share < 0.25:
         return []
     severity = 'warning' if share >= 0.4 else 'info'
     return [_insight('merchant_concentration', f'{merchant} dominates merchant spend', f'{merchant} alone represents {share * 100:.0f}% of included debit spend.', severity, '🏦', f'{share * 100:.0f}%', 0.84, [f'{merchant} is the largest merchant by included debit spend.', f'Its spend is {_money(amount)} out of {_money(debit_total)}.', 'The top-merchant share crossed the 25% concentration threshold.'], {'merchant': merchant, 'amount': round(amount, 2), 'total_debit_amount': round(debit_total, 2), 'share': round(share, 3), 'threshold_share': 0.25})]
@@ -241,7 +243,7 @@ def _unusual_transactions(debits):
     amounts = [t.amount for t in debits]
     avg = mean(amounts)
     spread = pstdev(amounts) if len(amounts) > 1 else 0
-    threshold = max(avg + (2 * spread), avg * 2.5, 5000)
+    threshold = max(avg + (2 * spread), avg * 2.5, 5000 if region.get() == "IN" else 0)
     unusual = [t for t in debits if t.amount >= threshold]
     low_confidence = [t for t in debits if (t.confidence_score or 0) < 0.55]
     combined = {t.id or id(t): t for t in unusual + low_confidence}

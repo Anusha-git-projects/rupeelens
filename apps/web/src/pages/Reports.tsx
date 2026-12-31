@@ -1,3 +1,4 @@
+import { code } from '../region';
 import { useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { API_URL, api } from '../api';
@@ -15,14 +16,14 @@ export default function Reports(){
   const categories=[...new Set([...Object.keys(r?.category??{}),...Object.keys(prior.data?.category??{})])];
   const amount=(name:string)=>Number(r?.category[name]??0);
   const peak=Math.max(1,...categories.map(amount));
-  const change=(value:number)=>value===0?'Unchanged':(value>0?'+':'?')+rupee(Math.abs(value));
+  const change=(value:number)=>value===0?'Unchanged':(value>0?'+':'-')+rupee(Math.abs(value));
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center gap-3">
       <h2 className="mr-auto text-2xl font-black">Monthly report</h2>
       <Input aria-label="Reporting month" className="max-w-44" type="month" value={month} onChange={e=>setMonth(e.target.value)}/>
       {!!r?.transaction_count && ['csv','pdf'].map(format=>
         <a key={format} className="rounded-md bg-emeraldx px-4 py-3 text-sm font-bold text-ink"
-           href={API_URL+'/reports/export.'+format+'?month='+month}>Export {format.toUpperCase()}</a>)}
+           href={API_URL+'/reports/export.'+format+'?month='+month+'&region='+code}>Export {format.toUpperCase()}</a>)}
     </div>
     {report.isError ? <p role="alert">Report unavailable. <button onClick={()=>report.refetch()}>Retry</button></p>
       : !r ? <p role="status">Loading report?</p>

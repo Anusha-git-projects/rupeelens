@@ -30,7 +30,7 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
     if settings.is_production and payload.username != settings.main_username:
         raise HTTPException(401, 'Invalid credentials')
     user = db.query(User).filter(User.username == payload.username).first()
-    if not user or not verify_password(payload.password, user.password_hash):
+    if not user or user.account_type == "ledger" or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail='Invalid credentials')
     token = create_access_token(user.id, user.username, user.role, user.account_type)
     _set_session_cookie(response, token)

@@ -48,3 +48,15 @@ python apps/api/smoke.py
 Use a private random `JWT_SECRET` in every environment. For production, configure the Neon `DATABASE_URL`, `MAIN_USERNAME` and a bcrypt `MAIN_PASSWORD_HASH` in Vercel. Personal sign-in stays unavailable without persistent storage and credentials. Never put secrets in frontend variables. Production uses the root Python requirements. Scanned image OCR requires the full local Python dependencies.
 
 The GitHub workflow runs the production web build, API tests and a browser walkthrough on pushes and pull requests.
+
+## International workspaces
+
+Choose India, the United States, Australia or any EU member state from Country. Switching reloads the page and keeps each country's transactions, accounts, rules, budgets and uploads separate. Confirm edits before switching. Existing data and sample statements belong to India. A new country starts empty, even when two countries use EUR. The selection and moving checklist are tab-local and cleared on logout.
+
+Imports expect amounts in the displayed currency. ISO dates are the safest option. US numeric dates use month first. Other ambiguous dates use day first. CSV accepts semicolon delimiters and common European headers. Validate the preview, particularly for unfamiliar statements. The parser does not automatically convert foreign currencies.
+
+The income tax page uses the displayed year, tax base, and filing assumptions. Some schedules cover only the state or national share. Review official guidance and enter separate annual charges or credits where relevant. The estimate cannot determine treaty eligibility, residency, or a filing obligation. Moving checklists are prompts for students and workers to verify locally.
+
+Send money compares an entered provider quote with the dated ECB reference or your own reference. The flat fee and percentage of the total are deducted before conversion, then receiving fees are deducted in the destination currency. No payment is made. The ECB feed is cached for one hour per server instance. If it is unavailable, supply a manual rate.
+
+Run `node --experimental-strip-types apps/web/finance.test.mjs` on Node 22.13+ to check rate schedules and transfer costs. Regional API tests are part of pytest and the browser check includes switching countries.

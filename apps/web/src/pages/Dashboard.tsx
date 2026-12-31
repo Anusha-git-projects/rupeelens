@@ -1,3 +1,4 @@
+import { country } from '../region';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ChevronDown, Upload } from 'lucide-react';
@@ -6,7 +7,7 @@ import { rupee } from '../lib';
 import { Input } from '../components/ui';
 
 function displayDate(day:string){
-  return new Date(day+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  return new Date(day+'T12:00:00').toLocaleDateString(country.locale,{day:'numeric',month:'short',year:'numeric'});
 }
 
 function Breakdown({values}:{values:Record<string,number>}){
@@ -34,19 +35,22 @@ export default function Dashboard(){
   const [month,setMonth]=useOutletContext<[string,(value:string)=>void]>();
   const summary=useQuery({queryKey:['summary',month],queryFn:()=>api.summary(month)});
   const s=summary.data;
-  const label=new Date(month+'-01T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const label=new Date(month+'-01T12:00:00').toLocaleDateString(country.locale,{month:'long',year:'numeric'});
   const panel='rounded-2xl border border-white/10 bg-white/[.035] p-5 sm:p-7';
   return <div className="mx-auto max-w-4xl space-y-6 tabular-nums">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-3xl font-bold">Monthly spending</h1>
+      <h1 className="text-3xl font-bold">{country.name} spending</h1>
       <Input className="max-w-48" aria-label="Reporting month" type="month" value={month} onChange={e=>setMonth(e.target.value)}/>
     </header>
+    <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-emeraldx">
+      <Link to="/move">Moving to {country.name}</Link><Link to="/tax">Estimate income tax</Link><Link to="/transfer">Convert &amp; send money</Link>
+    </div>
     {summary.isError ? <p role="alert">Could not load spending. <button className="text-emeraldx" onClick={()=>summary.refetch()}>Retry</button></p>
     : !s ? <p role="status">Loading spending...</p>
     : !s.transaction_count ? <section className={panel+' text-center'}>
       <Upload className="mx-auto mb-4 text-emeraldx"/>
       <h2 className="text-xl font-bold">No transactions for {label}</h2>
-      <p className="my-3 text-sm text-white/70">Choose a different month or import a statement to see spending here.</p>
+      <p className="my-3 text-sm text-white/70">This workspace keeps {country.currency} transactions separate. Switch countries to see other records or import a local statement.</p>
       <Link to="/upload" className="mt-3 inline-flex rounded-lg bg-emeraldx px-5 py-3 font-bold text-ink">Import a statement</Link>
     </section> : <>
       <section className={panel}>

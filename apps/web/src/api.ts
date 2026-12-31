@@ -1,3 +1,4 @@
+import { code } from './region';
 export const API_URL = import.meta.env.VITE_API_URL || '/api';
 export type User = { samples?: boolean; id: number; username: string; role: string; account_type: 'main' | 'demo' | 'guest' };
 export const tokenStore = {
@@ -8,7 +9,7 @@ export const tokenStore = {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'include' });
+  const res = await fetch(`${API_URL}${path}${path.includes('?')?'&':'?'}region=${code}`, { ...init, headers, credentials: 'include' });
   if (!res.ok) {
     const raw = await res.text();
     let message = raw || res.statusText;
@@ -26,6 +27,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.json();
 }
 export const api = {
+  rates:()=>request<{date:string,rates:Record<string,number>}>('/exchange/rates'),
   guest: (samples:boolean) => request<{user:User}>('/auth/guest?samples='+samples,{method:'POST'}),
   availability: () => request<{personal:boolean}>('/auth/availability'),
   login: (username: string, password: string) => request<{access_token:string; user:User}>('/auth/login', { method:'POST', body: JSON.stringify({username,password}) }),
