@@ -2,8 +2,6 @@
 
 RupeeLens is a personal finance dashboard for everyday spending and planning a move abroad. It brings card, UPI, bank and manually entered transactions into one ledger, separates transfers and card payments from spending, and lets users apply merchant rules to future imports.
 
-This portfolio edition credits [Mrityunjay Sahoo's original RupeeLens](https://github.com/mrisahoo1/rupeelens). It presents the app's student use cases through Anusha Gahukar's redesign and browser walkthrough.
-
 [Live guest demo](https://rupeelens-anusha.vercel.app/) ? [Portfolio case study and six screenshots](portfolio/README.md)
 
 ## Local Setup
