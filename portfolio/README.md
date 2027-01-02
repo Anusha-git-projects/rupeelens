@@ -1,8 +1,8 @@
 # RupeeLens | Student finance across borders
 
-## Why I chose this project
+## Project background
 
-I wanted to show what a finance app can do for an international student before and after a move. Before leaving, students may need to estimate how much cash to set aside for rent, deposits and insurance. After arrival, they may be learning how to read a payslip, track spending in a new currency or assess what family will receive after transfer fees. I redesigned RupeeLens and built this walkthrough around those decisions.
+Mrityunjay Sahoo and I built RupeeLens together. For my portfolio, I redesigned the interface and built a guest walkthrough around the decisions international students face before and after a move. Before leaving, students may need to estimate how much cash to set aside for rent, deposits and insurance. After arrival, they may be learning how to read a payslip, track spending in a new currency or assess what family will receive after transfer fees.
 
 RupeeLens began as a personal-finance dashboard for Indian users. It now supports separate workspaces for India, the United States, Australia and all 27 EU member states. An Indian student moving to Germany, for example, can keep their rupee and euro records separate, review an arrival checklist and estimate the cost of sending money home.
 
@@ -13,8 +13,6 @@ Select **Include Indian sample data for May and June 2026**, then **Continue as 
 ## How it works
 
 Statement imports are parsed into a preview so users can see how dates, merchants, categories and amounts were interpreted. Confirmed rows feed the ledger, monthly dashboard, reports and budgets. RupeeLens separates card repayments and transfers from purchases to avoid counting the same spending twice. Merchant rules can carry category corrections forward. Each country's transactions, budgets and uploads are kept in its own workspace. Statements are expected to use the workspace currency.
-
-The portfolio version is a redesign of [Mrityunjay Sahoo's original RupeeLens](https://github.com/mrisahoo1/rupeelens). My work on this edition focused on the visual refresh, the guest-demo experience and the walkthrough below.
 
 ## Six features in the redesigned app
 
@@ -60,5 +58,5 @@ A student can enter a provider's exchange rate and fees and see the estimated am
 
 - **Product and interaction design.** Organized the walkthrough around decisions students face before and after a move. Chose the six scenarios and filled them with fictional examples.
 - **Frontend development.** Worked in React, TypeScript, Vite and Tailwind CSS. Updated shared components and chart colors to use plum, cream and gold, with DM Sans for the interface and Instrument Serif for headings.
-- **Browser verification and deployment.** Used Playwright to exercise and capture the redesigned interface, preserved upstream history in a GitHub fork and deployed the guest demo on Vercel.
+- **Browser verification and deployment.** Used Playwright to test the guest walkthrough and capture the screenshots. Deployed the guest demo on Vercel.
 - **Technologies behind the app.** FastAPI and SQLAlchemy power the API and ledger. Statement parsing uses pandas, openpyxl and pdfplumber. Currency and country settings shape how the app formats amounts, dates and planning scenarios.
